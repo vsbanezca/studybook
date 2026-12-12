@@ -56,6 +56,10 @@ export class ConsultarMisReservasComponent implements OnInit {
     return reserva.estado === 'CANCELADA' ? 'Cancelada' : 'Activa';
   }
 
+  protected esFinalizada(reserva: Reserva): boolean {
+    return reserva.estado === 'ACTIVA' && esReservaPasada(reserva.fecha, reserva.horaInicio);
+  }
+
   protected fecha(reserva: Reserva): string {
     return formatearFecha(reserva.fecha);
   }
