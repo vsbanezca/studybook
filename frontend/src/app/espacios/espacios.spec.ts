@@ -117,6 +117,105 @@ describe('ConsultarEspaciosComponent', () => {
     expect(modal('sb-dialogo-mensaje')?.textContent).toContain('No se pudo conectar con el servidor');
     expect(modal('sb-dialogo-mensaje button')?.textContent).toContain('Aceptar');
   });
+
+  it('el boton Eliminar es visible solo para el Administrador', async () => {
+    for (const [rol, visible] of [['ADMINISTRADOR', true], ['MIEMBRO', false]] as const) {
+      TestBed.resetTestingModule();
+      const { fixture, http, el } = montar(ConsultarEspaciosComponent, rol);
+      fixture.detectChanges();
+      http.expectOne('/api/espacios').flush([SALA]);
+      await fixture.whenStable();
+      const eliminarBtn = [...el.querySelectorAll('sb-space-card button')].find((b) => b.textContent?.trim() === 'Eliminar');
+      expect(!!eliminarBtn).toBe(visible);
+      el.remove();
+    }
+  });
+
+  it('al pulsar Eliminar abre confirmacion y con No o Esc no llama al backend', async () => {
+    const { fixture, http, el } = montar(ConsultarEspaciosComponent, 'ADMINISTRADOR');
+    fixture.detectChanges();
+    http.expectOne('/api/espacios').flush([SALA]);
+    await fixture.whenStable();
+
+    const eliminarBtn = [...el.querySelectorAll<HTMLButtonElement>('sb-space-card button')].find((b) => b.textContent?.trim() === 'Eliminar')!;
+    eliminarBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const panel = document.querySelector('.cdk-overlay-container')!;
+    expect(panel.textContent).toContain('¿Deseas eliminar este espacio? Sus reservas futuras activas pasarán a estado Cancelada y el equipamiento asociado será eliminado.');
+    expect(panel.textContent).toContain('Sala de estudio 3');
+    expect(panel.textContent).toContain('Biblioteca');
+    expect(panel.textContent).toContain('2');
+    expect(panel.textContent).toContain('6 personas');
+
+    const noBtn = [...panel.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'No')!;
+    noBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http.expectNone('/api/espacios/1');
+    expect(el.querySelectorAll('sb-space-card').length).toBe(1);
+
+    eliminarBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http.expectNone('/api/espacios/1');
+    expect(el.querySelectorAll('sb-space-card').length).toBe(1);
+  });
+
+  it('con Si elimina el espacio, muestra exito con Aceptar y al aceptar actualiza la lista', async () => {
+    const { fixture, http, el } = montar(ConsultarEspaciosComponent, 'ADMINISTRADOR');
+    fixture.detectChanges();
+    http.expectOne('/api/espacios').flush([SALA]);
+    await fixture.whenStable();
+
+    const eliminarBtn = [...el.querySelectorAll<HTMLButtonElement>('sb-space-card button')].find((b) => b.textContent?.trim() === 'Eliminar')!;
+    eliminarBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const siBtn = [...document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container button')].find((b) => b.textContent?.trim() === 'Sí')!;
+    siBtn.click();
+    const req = http.expectOne('/api/espacios/1');
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(modal('sb-dialogo-mensaje')?.textContent).toContain('El espacio se ha eliminado exitosamente');
+    const aceptarBtn = [...document.querySelectorAll<HTMLButtonElement>('sb-dialogo-mensaje button')].find((b) => b.textContent?.trim() === 'Aceptar')!;
+    aceptarBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(el.querySelectorAll('sb-space-card').length).toBe(0);
+    expect(el.textContent).toContain('No hay espacios registrados');
+  });
+
+  it('si falla la eliminacion muestra el error en DialogoMensajeComponent con Aceptar', async () => {
+    const { fixture, http, el } = montar(ConsultarEspaciosComponent, 'ADMINISTRADOR');
+    fixture.detectChanges();
+    http.expectOne('/api/espacios').flush([SALA]);
+    await fixture.whenStable();
+
+    const eliminarBtn = [...el.querySelectorAll<HTMLButtonElement>('sb-space-card button')].find((b) => b.textContent?.trim() === 'Eliminar')!;
+    eliminarBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const siBtn = [...document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container button')].find((b) => b.textContent?.trim() === 'Sí')!;
+    siBtn.click();
+    http.expectOne('/api/espacios/1').flush({ mensaje: 'espacio_no_existe', campos: {} }, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(modal('sb-dialogo-mensaje')?.textContent).toContain('El espacio indicado no existe');
+    expect(modal('sb-dialogo-mensaje button')?.textContent).toContain('Aceptar');
+    expect(el.querySelectorAll('sb-space-card').length).toBe(1);
+  });
 });
 
 describe('CrearEspacioComponent', () => {

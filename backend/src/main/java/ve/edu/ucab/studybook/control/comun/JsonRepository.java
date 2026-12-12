@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -53,6 +54,20 @@ public abstract class JsonRepository<T> {
 			}
 		}
 		return false;
+	}
+
+	protected synchronized boolean eliminar(Long id) {
+		return eliminarSi(e -> obtenerId.apply(e).equals(id)) > 0;
+	}
+
+	protected synchronized int eliminarSi(Predicate<T> condicion) {
+		int antes = datos.size();
+		datos.removeIf(condicion);
+		int eliminados = antes - datos.size();
+		if (eliminados > 0) {
+			persistir();
+		}
+		return eliminados;
 	}
 
 	private void cargar() {

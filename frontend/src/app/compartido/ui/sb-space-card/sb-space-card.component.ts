@@ -40,6 +40,15 @@ export type ModoTarjeta = 'reservar' | 'ver' | 'selectable';
     @if (modo() === 'reservar') {
       <button type="button" class="sb-btn sb-btn-primario sb-btn-bloque" (click)="alReservar($event)">Reservar</button>
     }
+    @if (mostrarEliminar()) {
+      <button
+        type="button"
+        class="sb-btn sb-btn-bloque btn-eliminar"
+        [attr.aria-label]="'Eliminar ' + espacio().nombre"
+        (click)="alEliminar($event)">
+        Eliminar
+      </button>
+    }
   `,
   styles: `
     :host {
@@ -67,16 +76,24 @@ export type ModoTarjeta = 'reservar' | 'ver' | 'selectable';
     }
     .enlace sb-icon { font-size: 14px; }
     .enlace:hover { color: var(--sb-primary-700); text-decoration: underline; }
+    .btn-eliminar {
+      background: var(--sb-bg);
+      color: var(--sb-error-text);
+      border-color: var(--sb-error);
+    }
+    .btn-eliminar:hover:not(:disabled) { background: var(--sb-error-bg); }
   `,
 })
 export class SbSpaceCardComponent {
   readonly espacio = input.required<Espacio>();
   readonly modo = input<ModoTarjeta>('ver');
   readonly seleccionado = input(false);
+  readonly mostrarEliminar = input(false);
 
   readonly reservar = output<Espacio>();
   readonly seleccionar = output<Espacio>();
   readonly verEquipamiento = output<Espacio>();
+  readonly eliminar = output<Espacio>();
 
   protected alClic(): void {
     if (this.modo() === 'selectable') {
@@ -99,5 +116,10 @@ export class SbSpaceCardComponent {
   protected alReservar(ev: Event): void {
     ev.stopPropagation();
     this.reservar.emit(this.espacio());
+  }
+
+  protected alEliminar(ev: Event): void {
+    ev.stopPropagation();
+    this.eliminar.emit(this.espacio());
   }
 }

@@ -13,8 +13,10 @@
           <sb-space-card
             [espacio]="espacio"
             [modo]="esAdministrador ? 'ver' : 'reservar'"
+            [mostrarEliminar]="esAdministrador"
             (verEquipamiento)="verEquipamiento($event)"
-            (reservar)="reservar($event)" />
+            (reservar)="reservar($event)"
+            (eliminar)="solicitarEliminacion($event)" />
         }
       </div>
     } @else {
@@ -32,4 +34,11 @@
       <a class="sb-btn sb-btn-primario" routerLink="/espacios/nuevo">Crear espacio</a>
     </div>
   }
+
+  <sb-confirm-dialog
+    [(abierto)]="confirmarAbierto"
+    [titulo]="tituloConfirmar"
+    [datos]="datosConfirmar()"
+    (confirmado)="confirmarEliminacion()"
+    (rechazado)="cancelarEliminacion()" />
 </main>
