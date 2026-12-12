@@ -122,12 +122,18 @@ describe('ConsultarMisReservasComponent', () => {
     expect(tarjetas[1].querySelector('.acciones-tarjeta button')).toBeNull();
   });
 
-  it('si la reserva ya paso muestra alerta con Aceptar sin abrir confirmacion ni llamar al backend', async () => {
+  it('si la reserva ya paso muestra chip Finalizada, boton Cancelar con aria-disabled y alerta con Aceptar sin abrir confirmacion ni llamar al backend', async () => {
     const { fixture, http, el } = montar();
     fixture.detectChanges();
     http.expectOne('/api/reservas/mias').flush([RESERVA_PASADA]);
     await fixture.whenStable();
-    el.querySelector<HTMLButtonElement>('.acciones-tarjeta button')!.click();
+    const tarjeta = el.querySelector('li.tarjeta')!;
+    expect(tarjeta.textContent).toContain('Finalizada');
+    expect(tarjeta.textContent).not.toContain('Activa');
+    const botonCancelar = el.querySelector<HTMLButtonElement>('.acciones-tarjeta button')!;
+    expect(botonCancelar.getAttribute('aria-disabled')).toBe('true');
+    expect(botonCancelar.disabled).toBe(false);
+    botonCancelar.click();
     await fixture.whenStable();
     const dialogo = document.querySelector('sb-dialogo-mensaje');
     expect(dialogo?.textContent).toContain('No se pueden cancelar reservas pasadas');
