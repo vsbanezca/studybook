@@ -31,6 +31,10 @@ public class ReservaRepository extends JsonRepository<Reserva> {
 		return todos().stream().filter(r -> r.miembro().equalsIgnoreCase(miembro)).toList();
 	}
 
+	public List<Reserva> listarPorEspacio(Long espacioId) {
+		return todos().stream().filter(r -> r.espacioId().equals(espacioId)).toList();
+	}
+
 	public Optional<Reserva> buscarPorId(Long id) {
 		return todos().stream().filter(r -> r.id().equals(id)).findFirst();
 	}

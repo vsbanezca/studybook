@@ -32,6 +32,10 @@ export class ApiService {
     return this.http.patch<T>(this.url(ruta), cuerpo, { withCredentials: true });
   }
 
+  delete<T>(ruta: string): Observable<T> {
+    return this.http.delete<T>(this.url(ruta), { withCredentials: true });
+  }
+
   private url(ruta: string): string {
     return `${this.base}${ruta.startsWith('/') ? ruta : '/' + ruta}`;
   }

@@ -29,6 +29,10 @@ public class EquipamientoRepository extends JsonRepository<Equipamiento> {
                 .toList();
     }
 
+    public synchronized int eliminarPorEspacio(Long espacioId) {
+        return eliminarSi(e -> e.espacioId().equals(espacioId));
+    }
+
     public synchronized Equipamiento guardar(Equipamiento equipamiento) {
         Equipamiento nuevo = equipamiento.conId(siguienteId());
         agregar(nuevo);

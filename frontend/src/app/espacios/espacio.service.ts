@@ -16,4 +16,8 @@ export class EspacioService {
   crearEspacio(espacio: Espacio): Observable<Espacio> {
     return this.api.post<Espacio>('/espacios', espacio);
   }
+
+  eliminarEspacio(id: number): Observable<void> {
+    return this.api.delete<void>(`/espacios/${id}`);
+  }
 }

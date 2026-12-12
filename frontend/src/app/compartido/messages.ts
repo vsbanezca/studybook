@@ -41,6 +41,8 @@ export const MSG = {
   },
   espacio: {
     creado:            'El espacio se ha creado exitosamente',                    // PROPUESTA
+    eliminado:         'El espacio se ha eliminado exitosamente',                 // LITERAL
+    confirmarEliminar: '¿Deseas eliminar este espacio? Sus reservas futuras activas pasarán a estado Cancelada y el equipamiento asociado será eliminado.', // LITERAL
     capacidadInvalida: 'La capacidad debe ser un número entero mayor que 0', // PROPUESTA
     repetido:          'Ya existe un espacio con ese nombre en esa ubicación',    // PROPUESTA
     confirmar:         '¿Confirmas la creación del espacio?',                     // PROPUESTA

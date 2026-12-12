@@ -1,6 +1,7 @@
 package ve.edu.ucab.studybook.control.espacio;
 
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import ve.edu.ucab.studybook.model.Espacio;
 import java.util.List;
@@ -25,5 +26,11 @@ public class EspacioController {
     @PostMapping
     public Espacio crearEspacio(@Valid @RequestBody EspacioRequest request) {
         return espacioService.crearEspacio(request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminarEspacio(@PathVariable Long id) {
+        espacioService.eliminarEspacio(id);
     }
 }

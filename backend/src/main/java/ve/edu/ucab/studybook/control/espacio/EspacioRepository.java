@@ -24,6 +24,14 @@ public class EspacioRepository extends JsonRepository<Espacio> {
 		return todos();
 	}
 
+	public Optional<Espacio> buscarPorId(Long id) {
+		return todos().stream().filter(e -> e.id().equals(id)).findFirst();
+	}
+
+	public synchronized boolean eliminar(Long id) {
+		return super.eliminar(id);
+	}
+
 	public synchronized Espacio guardar(Espacio espacio) {
 		Espacio nuevo = espacio.conId(siguienteId());
 		agregar(nuevo);
