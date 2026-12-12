@@ -7,6 +7,8 @@ export interface DatosDialogoMensaje {
   titulo: string;
   /** Lineas de detalle, por ejemplo una por campo con error. */
   detalle?: string[];
+  /** Tipo visual del modal: error (por defecto) o exito. */
+  tipo?: 'error' | 'exito';
 }
 
 /**

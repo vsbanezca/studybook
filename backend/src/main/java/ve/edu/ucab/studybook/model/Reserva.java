@@ -23,6 +23,10 @@ public record Reserva(
 				asistentes, estado);
 	}
 
+	public Reserva conEstado(EstadoReserva nuevoEstado) {
+		return new Reserva(id, codigo, miembro, espacioId, fecha, horaInicio, horaFin, asistentes, nuevoEstado);
+	}
+
 	/** Dos reservas se solapan si una empieza antes de que termine la otra; las contiguas (fin = inicio) no chocan. */
 	public boolean seSolapaCon(LocalDate otraFecha, LocalTime otroInicio, LocalTime otroFin) {
 		return fecha.equals(otraFecha) && horaInicio.isBefore(otroFin) && horaFin.isAfter(otroInicio);

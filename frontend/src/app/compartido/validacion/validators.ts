@@ -116,6 +116,12 @@ export function horaInicioNoPasada(campoFecha: string, reloj: Reloj = relojDelNa
   };
 }
 
+/** Verdadero si la fecha (AAAA-MM-DD) y hora de inicio (HH:mm) ya pasaron en la zona America/Caracas. */
+export function esReservaPasada(fecha: string, horaInicio: string, reloj: Reloj = relojDelNavegador): boolean {
+  const ahora = ahoraEnZona(reloj);
+  return fecha < ahora.fecha || (fecha === ahora.fecha && horaInicio < ahora.hora);
+}
+
 /** La hora de fin debe ser posterior a la de inicio (campo `campoInicio` del mismo grupo). Clave: `finNoPosterior`. */
 export function horaFinPosterior(campoInicio: string): ValidatorFn {
   return (control) => {

@@ -4,7 +4,9 @@
   padding: var(--sb-space-3) var(--sb-space-4); margin-bottom: var(--sb-space-6);
   border-radius: var(--sb-radius-control); background: var(--sb-error-bg); color: var(--sb-error-text);
 }
+.mensaje.exito { background: var(--sb-success-bg); color: var(--sb-success-text); }
 .icono { font-size: 20px; margin-top: 2px; color: var(--sb-error); }
+.mensaje.exito .icono { color: var(--sb-success); }
 .cuerpo { min-width: 0; }
 .titulo { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
 .detalle { margin: var(--sb-space-2) 0 0; padding-left: var(--sb-space-4); font-size: 12px; line-height: 16px; }

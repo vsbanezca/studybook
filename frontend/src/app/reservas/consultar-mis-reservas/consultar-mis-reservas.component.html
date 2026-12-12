@@ -26,6 +26,18 @@
           <p class="dato">{{ fecha(reserva) }}</p>
           <p class="dato">{{ horario(reserva) }}</p>
           <p class="dato">{{ reserva.asistentes }} asistentes</p>
+          @if (reserva.estado === 'ACTIVA') {
+            <div class="acciones-tarjeta">
+              <button
+                type="button"
+                class="sb-btn sb-btn-secundario"
+                [disabled]="cancelando()"
+                [attr.aria-label]="'Cancelar reserva ' + reserva.codigo + ' de ' + reserva.espacioNombre"
+                (click)="solicitarCancelacion(reserva)">
+                Cancelar
+              </button>
+            </div>
+          }
         </li>
       }
     </ul>
@@ -37,4 +49,11 @@
       accion="Crear reserva"
       (accionado)="irACrearReserva()" />
   }
+
+  <sb-confirm-dialog
+    [(abierto)]="confirmando"
+    [titulo]="textoConfirmarCancelar"
+    [datos]="datosConfirmacion"
+    (confirmado)="confirmarCancelacion()"
+    (rechazado)="rechazarCancelacion()" />
 </main>

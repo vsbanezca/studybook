@@ -23,4 +23,9 @@ export class ReservaService {
   crearReserva(solicitud: SolicitudReserva): Observable<Reserva> {
     return this.api.post<Reserva>('/reservas', solicitud);
   }
+
+  /** Tras el «Si» del miembro: el servidor revalida y cambia el estado a CANCELADA. */
+  cancelarReserva(id: number): Observable<Reserva> {
+    return this.api.patch<Reserva>(`/reservas/${id}/cancelar`);
+  }
 }

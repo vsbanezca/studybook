@@ -2,6 +2,7 @@ package ve.edu.ucab.studybook;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.nio.file.Path;
@@ -195,5 +196,15 @@ class ReservaHoraTests {
 
 	private static LocalTime nueve() {
 		return LocalTime.of(9, 0);
+	}
+
+	@Test
+	void noSePuedeCancelarUnaReservaPasadaSegunRelojDelServidor() throws Exception {
+		Reserva pasada = reservas.guardar(new Reserva(null, null, "hora@test.dev", espacioId, HOY,
+				LocalTime.of(14, 0), LocalTime.of(15, 0), 2, EstadoReserva.ACTIVA));
+		MvcResult r = mvc.perform(patch("/api/reservas/" + pasada.id() + "/cancelar").session(sesion)).andReturn();
+		assertThat(r.getResponse().getStatus()).isEqualTo(409);
+		assertThat(r.getResponse().getContentAsString()).contains("reserva_pasada");
+		assertThat(reservas.buscarPorId(pasada.id()).orElseThrow().estado()).isEqualTo(EstadoReserva.ACTIVA);
 	}
 }

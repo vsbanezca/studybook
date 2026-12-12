@@ -28,6 +28,10 @@ export class ApiService {
     return this.http.post<T>(this.url(ruta), cuerpo, { withCredentials: true });
   }
 
+  patch<T>(ruta: string, cuerpo: unknown = {}): Observable<T> {
+    return this.http.patch<T>(this.url(ruta), cuerpo, { withCredentials: true });
+  }
+
   private url(ruta: string): string {
     return `${this.base}${ruta.startsWith('/') ? ruta : '/' + ruta}`;
   }
