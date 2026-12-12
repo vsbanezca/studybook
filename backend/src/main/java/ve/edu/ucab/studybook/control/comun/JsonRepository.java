@@ -44,6 +44,17 @@ public abstract class JsonRepository<T> {
 		persistir();
 	}
 
+	protected synchronized boolean reemplazar(Long id, T elemento) {
+		for (int i = 0; i < datos.size(); i++) {
+			if (obtenerId.apply(datos.get(i)).equals(id)) {
+				datos.set(i, elemento);
+				persistir();
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private void cargar() {
 		try {
 			if (Files.exists(archivo) && Files.size(archivo) > 0) {

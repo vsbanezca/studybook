@@ -3,6 +3,11 @@
 export const MSG = {
   reserva: {
     creada:            'La reserva se ha creado exitosamente',                    // LITERAL
+    cancelada:         'La reserva se ha cancelado exitosamente',                 // LITERAL
+    confirmarCancelar: '¿Deseas cancelar esta reserva?',                          // LITERAL
+    pasadaNoCancelable: 'No se pueden cancelar reservas pasadas',                 // LITERAL
+    noExiste:          'La reserva indicada no existe',                           // PROPUESTA
+    yaCancelada:       'La reserva ya se encuentra cancelada',                    // PROPUESTA
     datosInvalidos:    'Datos proporcionados incorrectos',                        // LITERAL
     capacidadExcedida: 'La cantidad de asistentes supera la capacidad del espacio', // LITERAL
     noDisponible:      'El espacio ya está reservado en esa fecha y horario',     // LITERAL

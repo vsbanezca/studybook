@@ -15,7 +15,9 @@
 .cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sb-space-3); margin-bottom: var(--sb-space-1); }
 .nombre { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
 .dato { margin: 0; color: var(--sb-text-muted); }
+.acciones-tarjeta { display: flex; justify-content: flex-end; margin-top: var(--sb-space-3); }
 
 @media (max-width: 767.98px) {
   .encabezado .sb-btn { width: 100%; }
+  .acciones-tarjeta .sb-btn { width: 100%; }
 }

@@ -31,6 +31,14 @@ public class ReservaRepository extends JsonRepository<Reserva> {
 		return todos().stream().filter(r -> r.miembro().equalsIgnoreCase(miembro)).toList();
 	}
 
+	public Optional<Reserva> buscarPorId(Long id) {
+		return todos().stream().filter(r -> r.id().equals(id)).findFirst();
+	}
+
+	public synchronized Optional<Reserva> actualizar(Reserva reserva) {
+		return reemplazar(reserva.id(), reserva) ? Optional.of(reserva) : Optional.empty();
+	}
+
 	/** Solo las reservas ACTIVAS bloquean el horario. */
 	public boolean hayChoque(Long espacioId, LocalDate fecha, LocalTime inicio, LocalTime fin) {
 		return todos().stream().anyMatch(r -> r.estado() == EstadoReserva.ACTIVA && r.espacioId().equals(espacioId)

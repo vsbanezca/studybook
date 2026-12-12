@@ -1,5 +1,5 @@
-<div class="mensaje">
-  <sb-icon class="icono" nombre="circle-x" />
+<div class="mensaje" [class.exito]="datos.tipo === 'exito'">
+  <sb-icon class="icono" [nombre]="datos.tipo === 'exito' ? 'circle-check' : 'circle-x'" />
   <div class="cuerpo">
     <h2 class="titulo" id="sb-dialogo-titulo">{{ datos.titulo }}</h2>
     @if (datos.detalle?.length) {

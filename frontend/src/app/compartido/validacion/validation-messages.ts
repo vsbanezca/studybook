@@ -80,6 +80,9 @@ const TEXTOS_POR_CODIGO: Record<string, string> = {
   equipamiento_repetido: MSG.equipamiento.repetido,
   capacidad_excedida: MSG.reserva.capacidadExcedida,
   no_disponible: MSG.reserva.noDisponible,
+  reserva_no_existe: MSG.reserva.noExiste,
+  reserva_ya_cancelada: MSG.reserva.yaCancelada,
+  reserva_pasada: MSG.reserva.pasadaNoCancelable,
   // Formato (Bean Validation y reglas del reloj del servidor)
   obligatorio: MSG.comunes.campoObligatorio,
   formato: 'El formato no es válido',

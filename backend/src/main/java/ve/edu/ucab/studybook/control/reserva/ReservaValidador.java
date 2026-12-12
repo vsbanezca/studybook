@@ -43,6 +43,13 @@ public class ReservaValidador {
 		return new Datos(r.espacioId(), fecha, inicio, fin, r.asistentes());
 	}
 
+	/** Verdadero si la fecha y hora de inicio de la reserva ya pasaron respecto al reloj del servidor (al minuto). */
+	public boolean esPasada(LocalDate fecha, LocalTime horaInicio, LocalDateTime ahora) {
+		LocalDate hoy = ahora.toLocalDate();
+		return fecha.isBefore(hoy)
+				|| (fecha.equals(hoy) && horaInicio.isBefore(ahora.toLocalTime().truncatedTo(ChronoUnit.MINUTES)));
+	}
+
 	// La forma ya la reviso Bean Validation; esto solo convierte y atrapa fechas imposibles como 2026-02-31.
 	private static LocalDate fecha(String texto) {
 		try {

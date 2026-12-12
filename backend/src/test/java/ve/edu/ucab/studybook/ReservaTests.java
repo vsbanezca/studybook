@@ -2,6 +2,7 @@ package ve.edu.ucab.studybook;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.nio.file.Files;
@@ -436,5 +437,71 @@ class ReservaTests {
 		long ms = (System.nanoTime() - inicio) / 1_000_000;
 		assertThat(r.getResponse().getStatus()).isEqualTo(201);
 		assertThat(ms).isLessThan(3000);
+	}
+
+	// ----- Cancelar mi reserva -----
+
+	private Long crearYExtraerId(MockHttpSession sesion, String inicio, String fin) throws Exception {
+		MvcResult r = crear(sesion, valida(inicio, fin));
+		assertThat(r.getResponse().getStatus()).isEqualTo(201);
+		String json = r.getResponse().getContentAsString();
+		int i = json.indexOf("\"id\":") + 5;
+		int f = json.indexOf(',', i);
+		return Long.parseLong(json.substring(i, f));
+	}
+
+	private MvcResult cancelar(Long id, MockHttpSession sesion) throws Exception {
+		var peticion = patch("/api/reservas/" + id + "/cancelar");
+		if (sesion != null) {
+			peticion.session(sesion);
+		}
+		return mvc.perform(peticion).andReturn();
+	}
+
+	@Test
+	void cancelarReservaActivaCambiaEstadoSinBorrarYLiberaHorario() throws Exception {
+		Long id = crearYExtraerId(ana, "14:00", "16:00");
+		long inicio = System.nanoTime();
+		MvcResult r = cancelar(id, ana);
+		long ms = (System.nanoTime() - inicio) / 1_000_000;
+		assertThat(r.getResponse().getStatus()).isEqualTo(200);
+		assertThat(ms).isLessThan(3000);
+		assertThat(r.getResponse().getContentAsString()).contains("\"estado\":\"CANCELADA\"");
+		Reserva guardada = reservas.buscarPorId(id).orElseThrow();
+		assertThat(guardada.estado()).isEqualTo(EstadoReserva.CANCELADA);
+		// El horario queda libre de inmediato para una nueva reserva.
+		assertThat(crear(luis, valida("14:00", "16:00")).getResponse().getStatus()).isEqualTo(201);
+	}
+
+	@Test
+	void cancelarReservaYaCanceladaDa409() throws Exception {
+		Long id = crearYExtraerId(ana, "14:00", "15:00");
+		assertThat(cancelar(id, ana).getResponse().getStatus()).isEqualTo(200);
+		MvcResult r = cancelar(id, ana);
+		assertThat(r.getResponse().getStatus()).isEqualTo(409);
+		assertThat(r.getResponse().getContentAsString()).contains("reserva_ya_cancelada");
+	}
+
+	@Test
+	void cancelarReservaInexistenteDa404() throws Exception {
+		MvcResult r = cancelar(999999L, ana);
+		assertThat(r.getResponse().getStatus()).isEqualTo(404);
+		assertThat(r.getResponse().getContentAsString()).contains("reserva_no_existe");
+	}
+
+	@Test
+	void cancelarReservaDeOtroMiembroDa403() throws Exception {
+		Long id = crearYExtraerId(ana, "14:00", "15:00");
+		MvcResult r = cancelar(id, luis);
+		assertThat(r.getResponse().getStatus()).isEqualTo(403);
+		assertThat(reservas.buscarPorId(id).orElseThrow().estado()).isEqualTo(EstadoReserva.ACTIVA);
+	}
+
+	@Test
+	void cancelarComoAdministradorDa403YSinSesionDa401() throws Exception {
+		Long id = crearYExtraerId(ana, "14:00", "15:00");
+		assertThat(cancelar(id, admin).getResponse().getStatus()).isEqualTo(403);
+		assertThat(cancelar(id, null).getResponse().getStatus()).isEqualTo(401);
+		assertThat(reservas.buscarPorId(id).orElseThrow().estado()).isEqualTo(EstadoReserva.ACTIVA);
 	}
 }

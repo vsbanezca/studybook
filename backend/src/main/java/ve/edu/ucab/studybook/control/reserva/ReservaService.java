@@ -9,8 +9,10 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 
 import ve.edu.ucab.studybook.control.espacio.EspacioRepository;
+import ve.edu.ucab.studybook.exceptions.AccesoProhibidoException;
 import ve.edu.ucab.studybook.exceptions.CodigosValidacion;
 import ve.edu.ucab.studybook.exceptions.ConflictoException;
+import ve.edu.ucab.studybook.exceptions.NoEncontradoException;
 import ve.edu.ucab.studybook.exceptions.ValidacionException;
 import ve.edu.ucab.studybook.model.EstadoReserva;
 import ve.edu.ucab.studybook.model.Espacio;
@@ -59,6 +61,24 @@ public class ReservaService {
 				.sorted(porMomento.reversed()).toList();
 		return Stream.concat(proximas.stream(), pasadas.stream())
 				.map(r -> ReservaResponse.de(r, buscarEspacio(r.espacioId()))).toList();
+	}
+
+	/** Cancela una reserva activa y vigente del miembro en sesion, sin eliminarla del repositorio. */
+	public ReservaResponse cancelar(Long id, String miembro) {
+		Reserva reserva = reservas.buscarPorId(id)
+				.orElseThrow(() -> new NoEncontradoException(CodigosValidacion.RESERVA_NO_EXISTE));
+		if (!reserva.miembro().equalsIgnoreCase(miembro)) {
+			throw new AccesoProhibidoException(CodigosValidacion.SIN_PERMISO);
+		}
+		if (reserva.estado() == EstadoReserva.CANCELADA) {
+			throw new ConflictoException(CodigosValidacion.RESERVA_YA_CANCELADA, null);
+		}
+		if (validador.esPasada(reserva.fecha(), reserva.horaInicio(), LocalDateTime.now(reloj))) {
+			throw new ConflictoException(CodigosValidacion.RESERVA_PASADA, null);
+		}
+		Reserva cancelada = reservas.actualizar(reserva.conEstado(EstadoReserva.CANCELADA))
+				.orElseThrow(() -> new NoEncontradoException(CodigosValidacion.RESERVA_NO_EXISTE));
+		return ReservaResponse.de(cancelada, buscarEspacio(cancelada.espacioId()));
 	}
 
 	private ReservaValidador.Datos revisar(ReservaRequest peticion) {
