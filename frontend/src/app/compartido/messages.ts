@@ -57,6 +57,9 @@ export const MSG = {
     vacioAdmin:        'Agrega el primer equipamiento para este espacio.',        // PROPUESTA
     vacioMiembro:      'Cuando el administrador agregue equipamiento, aparecerá aquí.', // PROPUESTA
     espacioNoExiste:   'El espacio indicado no existe',                           // PROPUESTA
+    confirmarModificacion: '¿Confirmar cambios?',                                     // PROPUESTA
+    confirmarEliminar: '¿Eliminar equipamiento?',                                 // PROPUESTA                  
+    modificado: 'Equipamiento actualizado correctamente',                      // PROPUESTA
   },
   comunes: {
     campoObligatorio: 'Este campo es obligatorio.', aceptar: 'Aceptar', si: 'Sí', no: 'No',

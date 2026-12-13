@@ -36,6 +36,7 @@ public final class CodigosValidacion {
 	public static final String RESERVA_NO_EXISTE = "reserva_no_existe";
 	public static final String RESERVA_YA_CANCELADA = "reserva_ya_cancelada";
 	public static final String RESERVA_PASADA = "reserva_pasada";
+	public static final String EQUIPAMIENTO_NO_EXISTE = "equipamiento_no_existe";
 
 	private CodigosValidacion() {
 	}

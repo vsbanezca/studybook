@@ -4,7 +4,9 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DialogoMensajeComponent, opcionesDialogoMensaje } from '../../compartido/dialogo-mensaje/dialogo-mensaje.component';
 import { MSG } from '../../compartido/messages';
+import { DatoConfirmacion, SbConfirmDialogComponent } from '../../compartido/ui/sb-confirm-dialog/sb-confirm-dialog.component';
 import { SbEmptyStateComponent } from '../../compartido/ui/sb-empty-state/sb-empty-state.component';
+import { textoDeMensaje } from '../../compartido/validacion/validation-messages';
 import { SesionService } from '../../core/sesion.service';
 import { Espacio } from '../../espacios/espacio.model';
 import { EspacioService } from '../../espacios/espacio.service';
@@ -13,7 +15,7 @@ import { EquipamientoService } from '../equipamiento.service';
 
 @Component({
   selector: 'app-consultar-equipamiento',
-  imports: [RouterLink, SbEmptyStateComponent],
+  imports: [RouterLink, SbEmptyStateComponent, SbConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './consultar-equipamiento.component.html',
   styleUrl: './consultar-equipamiento.component.css',
@@ -34,6 +36,13 @@ export class ConsultarEquipamientoComponent implements OnInit {
   protected readonly textoVacio = MSG.equipamiento.vacio;
   protected readonly textoVacioApoyo = this.esAdministrador ? MSG.equipamiento.vacioAdmin : MSG.equipamiento.vacioMiembro;
   protected readonly rutaAgregar = computed(() => ['/espacios', this.espacio()?.id, 'equipamiento', 'nuevo']);
+
+  // --- NUEVO: estado para eliminar ---
+  protected readonly confirmandoEliminar = signal(false);
+  protected readonly eliminando = signal(false);
+  private readonly aEliminar = signal<Equipamiento | null>(null);
+  protected datosConfirmacionEliminar: DatoConfirmacion[] = [];
+  protected readonly textoConfirmarEliminar = MSG.equipamiento.confirmarEliminar;
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -62,6 +71,59 @@ export class ConsultarEquipamientoComponent implements OnInit {
         this.avisarYVolver(noExiste ? MSG.equipamiento.espacioNoExiste : MSG.comunes.errorServidor);
       },
     });
+  }
+
+  // --- NUEVO: navegar al formulario de edicion ---
+  protected modificar(id: number): void {
+    const esp = this.espacio();
+    if (!esp?.id) return;
+    this.router.navigate(['/espacios', esp.id, 'equipamiento', id, 'modificar']);
+  }
+
+  // --- NUEVO: pedir confirmacion antes de eliminar ---
+  protected solicitarEliminar(item: Equipamiento): void {
+    this.aEliminar.set(item);
+    this.datosConfirmacionEliminar = [
+      { etiqueta: 'Nombre', valor: item.nombre },
+      { etiqueta: 'Categoría', valor: item.categoria },
+      { etiqueta: 'Cantidad', valor: String(item.cantidad) },
+    ];
+    this.confirmandoEliminar.set(true);
+  }
+
+  protected rechazarEliminar(): void {
+    this.confirmandoEliminar.set(false);
+    this.aEliminar.set(null);
+  }
+
+  protected confirmarEliminar(): void {
+    const item = this.aEliminar();
+    if (!item?.id) return;
+    this.confirmandoEliminar.set(false);
+    this.eliminando.set(true);
+    this.equipamientos.eliminarEquipamiento(item.id).subscribe({
+      next: () => {
+        this.eliminando.set(false);
+        this.aEliminar.set(null);
+        const id = this.espacio()?.id;
+        if (id) this.cargarEquipamiento(id);
+      },
+      error: (error: unknown) => {
+        this.eliminando.set(false);
+        this.alFallarEliminar(error);
+      },
+    });
+  }
+
+  private alFallarEliminar(error: unknown): void {
+    const http = error instanceof HttpErrorResponse ? error : null;
+    let titulo: string = MSG.comunes.errorServidor;
+    if (http?.status === 403) {
+      titulo = MSG.espacio.sinPermiso;
+    } else if (http?.status === 404) {
+      titulo = textoDeMensaje(http.error?.mensaje);
+    }
+    this.dialog.open(DialogoMensajeComponent, opcionesDialogoMensaje({ titulo }));
   }
 
   /** Muestra el error con Aceptar y, al aceptar, vuelve a Espacios. */

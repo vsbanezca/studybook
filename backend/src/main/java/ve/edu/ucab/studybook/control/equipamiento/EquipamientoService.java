@@ -48,4 +48,44 @@ public class EquipamientoService {
     private boolean existeEspacio(Long espacioId) {
         return espacioRepository.listar().stream().anyMatch(e -> e.id().equals(espacioId));
     }
+
+    public Equipamiento actualizarEquipamiento(Long id, EquipamientoRequest request) {
+    if (!existeEspacio(request.getEspacioId())) {
+        throw new ValidacionException(CodigosValidacion.ESPACIO_NO_EXISTE, "espacioId");
+    }
+
+    boolean repetido = equipamientoRepository.listar().stream()
+        .anyMatch(e -> !e.id().equals(id)
+                && e.espacioId().equals(request.getEspacioId())
+                && comparable(e.nombre()).equals(comparable(request.getNombre().trim())));
+
+    if (repetido) {
+        throw ValidacionException.deRegla(CodigosValidacion.EQUIPAMIENTO_REPETIDO, "nombre");
+    }
+
+    Equipamiento actualizado = new Equipamiento(
+        id,
+        request.getNombre().trim(),
+        request.getCategoria().trim(),
+        request.getDescripcion().trim(),
+        request.getEstado().trim(),
+        request.getCantidad(),
+        request.getEspacioId()
+    );
+
+    if (!equipamientoRepository.actualizar(actualizado)) {
+        throw new NoEncontradoException(CodigosValidacion.EQUIPAMIENTO_NO_EXISTE);
+    }
+    return actualizado;
+    }
+
+    private static String comparable(String nombre) {
+        return nombre.trim().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    public void eliminarEquipamiento(Long id) {
+        if (!equipamientoRepository.eliminar(id)) {
+            throw new NoEncontradoException(CodigosValidacion.EQUIPAMIENTO_NO_EXISTE);
+        }
+    }
 }

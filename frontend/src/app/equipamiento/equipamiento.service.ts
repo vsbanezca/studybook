@@ -16,4 +16,14 @@ export class EquipamientoService {
   crearEquipamiento(equipamiento: Equipamiento): Observable<Equipamiento> {
     return this.api.post<Equipamiento>('/equipamientos', equipamiento);
   }
+
+  /** Solo el Administrador puede modificar (el servidor responde 403 a un Miembro). */
+  actualizarEquipamiento(id: number, equipamiento: Equipamiento): Observable<Equipamiento> {
+    return this.api.patch<Equipamiento>(`/equipamientos/${id}`, equipamiento);
+  }
+
+  /** Solo el Administrador puede eliminar (el servidor responde 403 a un Miembro). */
+  eliminarEquipamiento(id: number): Observable<void> {
+    return this.api.delete<void>(`/equipamientos/${id}`);
+}
 }

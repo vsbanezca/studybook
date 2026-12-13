@@ -22,6 +22,21 @@
               <p class="dato">Estado: {{ item.estado }}</p>
               <p class="dato">Cantidad: {{ item.cantidad }}</p>
               <p class="descripcion">{{ item.descripcion }}</p>
+
+              @if (esAdministrador) {
+                <div class="acciones-tarjeta">
+                  <button type="button" class="sb-btn sb-btn-secundario" (click)="modificar(item.id!)">
+                    Modificar
+                  </button>
+                  <button
+                    type="button"
+                    class="sb-btn sb-btn-peligro"
+                    [disabled]="eliminando()"
+                    (click)="solicitarEliminar(item)">
+                    Eliminar
+                  </button>
+                </div>
+              }
             </li>
           }
         </ul>
@@ -30,4 +45,11 @@
       }
     }
   }
+
+  <sb-confirm-dialog
+    [abierto]="confirmandoEliminar()"
+    [titulo]="textoConfirmarEliminar"
+    [datos]="datosConfirmacionEliminar"
+    (confirmado)="confirmarEliminar()"
+    (rechazado)="rechazarEliminar()" />
 </main>

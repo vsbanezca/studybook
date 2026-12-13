@@ -39,6 +39,14 @@ public class EquipamientoRepository extends JsonRepository<Equipamiento> {
         return nuevo;
     }
 
+    public synchronized boolean actualizar(Equipamiento equipamiento) {
+        return reemplazar(equipamiento.id(), equipamiento);
+    }
+
+    @Override
+    public synchronized boolean eliminar(Long id) {
+        return super.eliminar(id);
+    }
     
     public synchronized Optional<Equipamiento> guardarSiNoExiste(Equipamiento equipamiento) {
         // Mismo nombre en el mismo espacio, sin distinguir mayusculas ni espacios sobrantes (tambien internos).
@@ -50,6 +58,6 @@ public class EquipamientoRepository extends JsonRepository<Equipamiento> {
     }
 
     private static String comparable(String nombre) {
-        return nombre.trim().replaceAll("\s+", " ").toLowerCase(java.util.Locale.ROOT);
+        return nombre.trim().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
     }
 }
