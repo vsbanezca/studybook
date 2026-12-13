@@ -38,6 +38,12 @@ export const routes: Routes = [
       import('./equipamiento/crear-equipamiento/crear-equipamiento.component').then((m) => m.CrearEquipamientoComponent),
   },
   {
+    path: 'espacios/:id/equipamiento/:equipamientoId/modificar',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./equipamiento/modificar-equipamiento/modificar-equipamiento.component').then((m) => m.ModificarEquipamientoComponent),
+  },
+  {
     path: 'reservas/nueva',
     canActivate: [miembroGuard],
     loadComponent: () => import('./reservas/crear-reserva/crear-reserva.component').then((m) => m.CrearReservaComponent),
