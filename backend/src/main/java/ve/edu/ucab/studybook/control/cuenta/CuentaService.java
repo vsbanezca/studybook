@@ -15,6 +15,8 @@ import ve.edu.ucab.studybook.exceptions.ValidacionException;
 import ve.edu.ucab.studybook.model.Cuenta;
 import ve.edu.ucab.studybook.model.Rol;
 
+import ve.edu.ucab.studybook.exceptions.NoEncontradoException;
+
 @Service
 public class CuentaService {
 
@@ -76,5 +78,57 @@ public class CuentaService {
 	private boolean esInstitucional(String correo) {
 		String dominio = correo.substring(correo.lastIndexOf('@') + 1);
 		return dominiosPermitidos.contains(dominio);
+	}
+
+	// Imports nuevos necesarios:
+// import ve.edu.ucab.studybook.exceptions.NoEncontradoException;
+
+	private static final int LONGITUD_MINIMA_CLAVE = 8;
+
+	/** Devuelve la cuenta del usuario autenticado. Quien la use no debe exponer la clave. */
+	public Cuenta consultarPorCorreo(String correo) {
+		return repositorio.buscarPorCorreo(correo)
+				.orElseThrow(() -> new NoEncontradoException(CodigosValidacion.CUENTA_NO_EXISTE));
+	}
+
+	/**
+	 * Modifica unicamente telefono y (opcionalmente) clave de la cuenta autenticada.
+	 * Si se envia claveActual o claveNueva, ambas son obligatorias y se verifica la clave actual con BCrypt.
+	 */
+	public Cuenta modificarMiCuenta(String correo, ModificarCuentaRequest peticion) {
+		Cuenta actual = consultarPorCorreo(correo);
+
+		String telefonoNormalizado = Telefono.normalizar(peticion.telefono());
+		String nuevaClaveHash = resolverClaveActualizada(actual, peticion.claveActual(), peticion.claveNueva());
+
+		Cuenta actualizada = actual.conDatosActualizados(telefonoNormalizado, nuevaClaveHash);
+		if (!repositorio.actualizar(actualizada)) {
+			throw new NoEncontradoException(CodigosValidacion.CUENTA_NO_EXISTE);
+		}
+		return actualizada;
+	}
+
+	private String resolverClaveActualizada(Cuenta actual, String claveActual, String claveNueva) {
+		boolean tieneActual = claveActual != null && !claveActual.isBlank();
+		boolean tieneNueva = claveNueva != null && !claveNueva.isBlank();
+		if (!tieneActual && !tieneNueva) {
+			return actual.clave();
+		}
+		if (!tieneActual) {
+			throw new ValidacionException(CodigosValidacion.OBLIGATORIO, "claveActual");
+		}
+		if (!tieneNueva) {
+			throw new ValidacionException(CodigosValidacion.OBLIGATORIO, "claveNueva");
+		}
+		if (claveNueva.length() < LONGITUD_MINIMA_CLAVE) {
+			throw new ValidacionException(CodigosValidacion.LONGITUD_MINIMA, "claveNueva");
+		}
+		if (claveNueva.getBytes(StandardCharsets.UTF_8).length > BYTES_MAXIMOS_CLAVE) {
+			throw new ValidacionException(CodigosValidacion.LONGITUD_MAXIMA, "claveNueva");
+		}
+		if (!encoder.matches(claveActual, actual.clave())) {
+			throw ValidacionException.deRegla(CodigosValidacion.CLAVE_ACTUAL_INCORRECTA, "claveActual");
+		}
+		return encoder.encode(claveNueva);
 	}
 }

@@ -54,5 +54,21 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./reservas/consultar-mis-reservas/consultar-mis-reservas.component').then((m) => m.ConsultarMisReservasComponent),
   },
+
+  {
+    path: 'mi-cuenta',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./cuenta/consultar-mi-cuenta/consultar-mi-cuenta.component').then((m) => m.ConsultarMiCuentaComponent),
+  },
+  {
+    path: 'mi-cuenta/modificar',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./cuenta/modificar-mi-cuenta/modificar-mi-cuenta.component').then((m) => m.ModificarMiCuentaComponent),
+  },
+  
   { path: '**', redirectTo: 'espacios' },
+
+  
 ];

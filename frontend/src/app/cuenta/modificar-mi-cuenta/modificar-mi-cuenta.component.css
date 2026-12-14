@@ -1,0 +1,157 @@
+.pagina-cuenta {
+  display: grid;
+  gap: var(--sb-space-6);
+  padding-block: var(--sb-space-8);
+}
+
+.migas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sb-space-1);
+}
+
+.migas a {
+  color: var(--sb-primary-600);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.migas a:hover {
+  color: var(--sb-primary-700);
+  text-decoration: underline;
+}
+
+.cabecera-cuenta {
+  display: grid;
+  gap: var(--sb-space-1);
+}
+
+.subtitulo-cuenta {
+  margin: 0;
+  color: var(--sb-text-muted);
+}
+
+.tarjeta-formulario {
+  display: grid;
+  gap: var(--sb-space-6);
+  padding: var(--sb-space-6);
+  border-radius: var(--sb-radius-card);
+  background: var(--sb-bg);
+  box-shadow: var(--sb-shadow-card);
+}
+
+.resumen-identidad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sb-space-4);
+  margin: 0;
+  padding: var(--sb-space-4);
+  border-radius: var(--sb-radius-control);
+  background: var(--sb-surface);
+}
+
+.identidad-item {
+  display: grid;
+  gap: var(--sb-space-1);
+}
+
+.identidad-etiqueta {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--sb-text-muted);
+}
+
+.identidad-valor {
+  margin: 0;
+  color: var(--sb-text);
+  overflow-wrap: anywhere;
+}
+
+.seccion-campos {
+  display: grid;
+  gap: var(--sb-space-4);
+}
+
+.fila-doble {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sb-space-4);
+}
+
+.campo-clave {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.campo-clave .sb-input {
+  padding-right: var(--sb-space-12);
+}
+
+.btn-ojo {
+  position: absolute;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sb-control-h);
+  height: var(--sb-control-h);
+  border: 0;
+  border-radius: var(--sb-radius-control);
+  background: transparent;
+  color: var(--sb-text-muted);
+  cursor: pointer;
+}
+
+.btn-ojo:hover {
+  color: var(--sb-text);
+}
+
+.requisito {
+  display: flex;
+  align-items: center;
+  gap: var(--sb-space-1);
+}
+
+.requisito.cumplido {
+  color: var(--sb-success-text);
+}
+
+.acciones-formulario {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sb-space-3);
+  padding-top: var(--sb-space-4);
+  border-top: 1px solid var(--sb-border);
+}
+
+.skeleton-campo {
+  width: 100%;
+  height: var(--sb-control-h);
+  border-radius: var(--sb-radius-control);
+  background: var(--sb-cancelled-bg);
+}
+
+@media (max-width: 767.98px) {
+  .pagina-cuenta {
+    padding-block: var(--sb-space-6);
+  }
+
+  .resumen-identidad,
+  .fila-doble {
+    grid-template-columns: 1fr;
+  }
+
+  .acciones-formulario {
+    position: sticky;
+    bottom: 0;
+    background: var(--sb-bg);
+    padding-block: var(--sb-space-3);
+  }
+
+  .acciones-formulario .sb-btn {
+    flex: 1;
+  }
+}

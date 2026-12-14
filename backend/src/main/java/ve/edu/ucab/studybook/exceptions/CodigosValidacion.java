@@ -40,4 +40,7 @@ public final class CodigosValidacion {
 
 	private CodigosValidacion() {
 	}
+
+	public static final String CUENTA_NO_EXISTE = "cuenta_no_existe";
+	public static final String CLAVE_ACTUAL_INCORRECTA = "clave_actual_incorrecta";
 }

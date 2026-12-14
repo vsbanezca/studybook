@@ -1,0 +1,64 @@
+<main class="sb-contenedor pagina-cuenta">
+  <header class="cabecera-cuenta">
+    <div>
+      <h1 class="sb-titulo-pantalla">Mi cuenta</h1>
+      <p class="subtitulo-cuenta">Consulta los datos registrados en tu cuenta.</p>
+    </div>
+
+    @if (!cargando() && cuenta()) {
+      <a class="sb-btn sb-btn-primario" routerLink="/mi-cuenta/modificar">Modificar cuenta</a>
+    }
+  </header>
+
+  @if (error(); as textoError) {
+    <sb-message tipo="error" [texto]="textoError" (aceptado)="aceptarError()" />
+  }
+
+  @if (cargando()) {
+    <section class="tarjeta-cuenta" aria-busy="true" aria-label="Cargando datos de tu cuenta">
+      <div class="skeleton-linea skeleton-titulo"></div>
+      <div class="datos-grid">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <div class="dato-item">
+            <div class="skeleton-linea skeleton-etiqueta"></div>
+            <div class="skeleton-linea skeleton-valor"></div>
+          </div>
+        }
+      </div>
+    </section>
+  } @else if (cuenta(); as datos) {
+    <section class="tarjeta-cuenta" aria-labelledby="titulo-datos-cuenta">
+      <div class="encabezado-tarjeta">
+        <h2 id="titulo-datos-cuenta" class="sb-titulo-seccion">Datos personales</h2>
+        <span class="chip-rol">{{ etiquetaRol(datos.rol) }}</span>
+      </div>
+
+      <dl class="datos-grid">
+        <div class="dato-item">
+          <dt class="dato-etiqueta">Nombre completo</dt>
+          <dd class="dato-valor">{{ datos.nombre }}</dd>
+        </div>
+
+        <div class="dato-item">
+          <dt class="dato-etiqueta">Cédula</dt>
+          <dd class="dato-valor">{{ datos.cedula }}</dd>
+        </div>
+
+        <div class="dato-item">
+          <dt class="dato-etiqueta">Correo institucional</dt>
+          <dd class="dato-valor">{{ datos.correo }}</dd>
+        </div>
+
+        <div class="dato-item">
+          <dt class="dato-etiqueta">Teléfono</dt>
+          <dd class="dato-valor">{{ datos.telefono }}</dd>
+        </div>
+      </dl>
+
+      <p class="nota-cuenta sb-apoyo">
+        <sb-icon nombre="info" />
+        Solo puedes modificar tu teléfono y tu contraseña.
+      </p>
+    </section>
+  }
+</main>

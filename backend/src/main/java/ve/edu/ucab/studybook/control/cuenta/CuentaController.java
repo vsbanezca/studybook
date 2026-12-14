@@ -3,6 +3,7 @@ package ve.edu.ucab.studybook.control.cuenta;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -14,7 +15,7 @@ import ve.edu.ucab.studybook.control.seguridad.SesionService;
 import ve.edu.ucab.studybook.model.Cuenta;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/api")
 public class CuentaController {
 
 	private final CuentaService servicio;
@@ -25,7 +26,7 @@ public class CuentaController {
 		this.sesiones = sesiones;
 	}
 
-	@PostMapping("/login")
+	@PostMapping("/auth/login")
 	public SesionResponse iniciarSesion(@Valid @RequestBody LoginRequest peticion, HttpServletRequest request) {
 		Cuenta cuenta = servicio.autenticar(peticion.correo(), peticion.clave());
 		sesiones.iniciar(request, cuenta);
@@ -33,7 +34,7 @@ public class CuentaController {
 	}
 
 	/** Registro publico (no exige sesion). Crea una cuenta de Miembro y NO inicia sesion. */
-	@PostMapping("/registro")
+	@PostMapping("/auth/registro")
 	@ResponseStatus(HttpStatus.CREATED)
 	public SesionResponse registrar(@Valid @RequestBody RegistroRequest peticion) {
 		Cuenta cuenta = servicio.registrar(peticion);
@@ -41,15 +42,30 @@ public class CuentaController {
 	}
 
 	/** Cierra la sesion del usuario actual. Responde 204; sin sesion el interceptor ya responde 401. */
-	@PostMapping("/logout")
+	@PostMapping("/auth/logout")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void cerrarSesion(HttpServletRequest request) {
 		sesiones.cerrar(request);
 	}
 
 	/** Permite al cliente recuperar la sesion al recargar la pagina. */
-	@GetMapping("/sesion")
+	@GetMapping("/auth/sesion")
 	public SesionResponse sesionActual(HttpServletRequest request) {
 		return sesiones.actual(request);
+	}
+
+	/** Consulta los datos de la cuenta autenticada (Miembro o Administrador). Nunca devuelve la clave. */
+	@GetMapping("/cuenta")
+	public CuentaResponse consultarMiCuenta(HttpServletRequest request) {
+		SesionResponse sesion = sesiones.actual(request);
+		return CuentaResponse.de(servicio.consultarPorCorreo(sesion.correo()));
+	}
+
+	/** Modifica telefono y opcionalmente clave de la cuenta autenticada (Miembro o Administrador). */
+	@PutMapping("/cuenta")
+	public CuentaResponse modificarMiCuenta(@Valid @RequestBody ModificarCuentaRequest peticion,
+			HttpServletRequest request) {
+		SesionResponse sesion = sesiones.actual(request);
+		return CuentaResponse.de(servicio.modificarMiCuenta(sesion.correo(), peticion));
 	}
 }

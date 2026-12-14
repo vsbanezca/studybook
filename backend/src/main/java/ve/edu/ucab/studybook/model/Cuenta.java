@@ -15,4 +15,8 @@ public record Cuenta(
 	public Cuenta conId(Long nuevoId) {
 		return new Cuenta(nuevoId, nombre, cedula, correo, telefono, clave, rol);
 	}
+
+	public Cuenta conDatosActualizados(String nuevoTelefono, String nuevaClave) {
+		return new Cuenta(id, nombre, cedula, correo, nuevoTelefono, nuevaClave, rol);
+	}
 }

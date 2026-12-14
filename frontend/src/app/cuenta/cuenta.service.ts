@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '../core/api.service';
-import { CredencialesLogin, DatosRegistro, Sesion } from './cuenta.model';
+import { CredencialesLogin, CuentaDetalle, DatosModificarCuenta, DatosRegistro, Sesion } from './cuenta.model';
 
 @Injectable({ providedIn: 'root' })
 export class CuentaService {
@@ -25,4 +25,15 @@ export class CuentaService {
   sesionActual(): Observable<Sesion> {
     return this.api.get<Sesion>('/auth/sesion');
   }
+
+  /** Consulta los datos completos de la cuenta autenticada (sin clave). */
+  consultarMiCuenta(): Observable<CuentaDetalle> {
+    return this.api.get<CuentaDetalle>('/cuenta');
+  }
+
+  /** Modifica el telefono y opcionalmente la clave de la cuenta autenticada. */
+  modificarMiCuenta(datos: DatosModificarCuenta): Observable<CuentaDetalle> {
+    return this.api.put<CuentaDetalle>('/cuenta', datos);
+  }
 }
+
