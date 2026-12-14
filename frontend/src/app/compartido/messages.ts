@@ -49,6 +49,7 @@ export const MSG = {
     sinCambios:             'No realizaste cambios en tu cuenta',                   // PROPUESTA
     claveActualizada:       'Se actualizará',                                       // PROPUESTA
     claveSinCambios:        'Sin cambios',                                          // PROPUESTA
+    claveIgualActual:       'La nueva contraseña debe ser diferente a la actual',   // PROPUESTA
   },
   espacio: {
     creado:            'El espacio se ha creado exitosamente',                    // PROPUESTA

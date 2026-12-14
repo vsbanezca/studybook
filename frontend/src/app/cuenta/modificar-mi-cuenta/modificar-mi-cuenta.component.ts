@@ -35,6 +35,7 @@ const MENSAJES: Record<Campo, Mensajes> = {
     required: MSG.cuenta.claveNuevaObligatoria,
     minlength: MSG.cuenta.claveCorta,
     maxlength: MSG.cuenta.claveLarga,
+    claveIgualActual: MSG.cuenta.claveIgualActual,
   },
   confirmarClave: {
     required: MSG.cuenta.confirmarClaveObligatoria,
@@ -49,6 +50,16 @@ function obligatorioSiAlguno(otrosCampos: Campo[]): ValidatorFn {
     if (!grupo) return null;
     const hayCambioClave = otrosCampos.some((nombre) => !estaVacio(grupo.get(nombre)?.value));
     return hayCambioClave && estaVacio(control.value) ? { required: true } : null;
+  };
+}
+
+/** Exige que la nueva clave sea distinta a la clave actual cuando ambas tienen texto. */
+function distintaDe(otroCampo: Campo): ValidatorFn {
+  return (control) => {
+    const valor = control.value as string | null;
+    const actual = control.parent?.get(otroCampo)?.value as string | null | undefined;
+    if (!valor || !actual) return null;
+    return valor === actual ? { claveIgualActual: true } : null;
   };
 }
 
@@ -104,6 +115,7 @@ export class ModificarMiCuentaComponent implements OnInit {
         obligatorioSiAlguno(['claveActual', 'confirmarClave']),
         largoMinimo(REGLAS.clave.minimo),
         bytesMaximos(REGLAS.clave.maximoBytes),
+        distintaDe('claveActual'),
       ],
     ],
     confirmarClave: ['', [obligatorioSiAlguno(['claveActual', 'claveNueva']), coincideCon('claveNueva')]],
@@ -199,16 +211,28 @@ export class ModificarMiCuentaComponent implements OnInit {
   }
 
   private vincularValidacionClaves(): void {
-    const controles = [
-      this.form.controls.claveActual,
-      this.form.controls.claveNueva,
-      this.form.controls.confirmarClave,
-    ];
-    for (const control of controles) {
-      control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-        this.actualizarValidacionClaves();
-      });
-    }
+    const { claveActual, claveNueva, confirmarClave } = this.form.controls;
+
+    claveActual.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.actualizarValidacionClaves();
+      if (!estaVacio(claveNueva.value) && claveNueva.hasError('claveIgualActual')) {
+        claveNueva.markAsTouched();
+      }
+    });
+
+    claveNueva.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.actualizarValidacionClaves();
+      if (claveNueva.hasError('claveIgualActual')) {
+        claveNueva.markAsTouched();
+      }
+      if (!estaVacio(confirmarClave.value)) {
+        confirmarClave.markAsTouched();
+      }
+    });
+
+    confirmarClave.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.actualizarValidacionClaves();
+    });
   }
 
   private actualizarValidacionClaves(): void {

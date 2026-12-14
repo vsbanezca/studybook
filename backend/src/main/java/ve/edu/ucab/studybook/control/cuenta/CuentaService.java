@@ -129,6 +129,15 @@ public class CuentaService {
 		if (!encoder.matches(claveActual, actual.clave())) {
 			throw ValidacionException.deRegla(CodigosValidacion.CLAVE_ACTUAL_INCORRECTA, "claveActual");
 		}
+		if (encoder.matches(claveNueva, actual.clave())) {
+			throw ValidacionException.deRegla(CodigosValidacion.CLAVE_IGUAL_ACTUAL, "claveNueva");
+		}
 		return encoder.encode(claveNueva);
+	}
+
+	/** Comprueba si la clave proporcionada coincide con la clave actual cifrada de la cuenta autenticada. */
+	public boolean verificarClaveActual(String correo, String claveActual) {
+		Cuenta actual = consultarPorCorreo(correo);
+		return encoder.matches(claveActual, actual.clave());
 	}
 }

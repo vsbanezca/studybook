@@ -49,6 +49,7 @@ describe('ModificarMiCuentaComponent', () => {
   });
 
   afterEach(() => {
+    fixture.destroy();
     document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = ''));
     http.verify();
     el.remove();
@@ -154,5 +155,24 @@ describe('ModificarMiCuentaComponent', () => {
 
     expect(modalMensaje()?.textContent).toContain('La contraseña actual es incorrecta');
     expect(el.querySelector('#claveActual-error')?.textContent).toContain('La contraseña actual es incorrecta');
+  });
+
+  it('rechaza cambiar la contraseña por la misma contraseña actual', async () => {
+    await cargarCuenta();
+    escribir('claveActual', '12345678');
+    escribir('claveNueva', '12345678');
+    escribir('confirmarClave', '12345678');
+    await fixture.whenStable();
+
+    expect(el.querySelector('#claveNueva-error')?.textContent).toContain(
+      'La nueva contraseña debe ser diferente a la actual',
+    );
+
+    enviar();
+    await fixture.whenStable();
+
+    expect(modalMensaje()?.textContent).toContain('Datos proporcionados incorrectos');
+    expect(modalConfirmar()).toBeNull();
+    http.expectNone('/api/cuenta');
   });
 });

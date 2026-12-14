@@ -68,4 +68,12 @@ public class CuentaController {
 		SesionResponse sesion = sesiones.actual(request);
 		return CuentaResponse.de(servicio.modificarMiCuenta(sesion.correo(), peticion));
 	}
+
+	/** Verifica en tiempo real si la clave actual coincide con la de la cuenta autenticada. */
+	@PostMapping("/cuenta/verificar-clave")
+	public VerificarClaveResponse verificarClaveActual(@Valid @RequestBody VerificarClaveRequest peticion,
+			HttpServletRequest request) {
+		SesionResponse sesion = sesiones.actual(request);
+		return new VerificarClaveResponse(servicio.verificarClaveActual(sesion.correo(), peticion.claveActual()));
+	}
 }

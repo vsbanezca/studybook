@@ -35,5 +35,10 @@ export class CuentaService {
   modificarMiCuenta(datos: DatosModificarCuenta): Observable<CuentaDetalle> {
     return this.api.put<CuentaDetalle>('/cuenta', datos);
   }
+
+  /** Verifica en el servidor si la clave ingresada coincide con la clave actual de la sesion. */
+  verificarClaveActual(claveActual: string): Observable<{ valida: boolean }> {
+    return this.api.post<{ valida: boolean }>('/cuenta/verificar-clave', { claveActual });
+  }
 }
 

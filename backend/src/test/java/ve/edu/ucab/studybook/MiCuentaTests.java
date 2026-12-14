@@ -360,4 +360,52 @@ class MiCuentaTests {
 		MvcResult consulta = mvc.perform(get("/api/cuenta").session(miembro.sesion())).andReturn();
 		assertThat(leerJson(consulta).get("telefono").asString()).isEqualTo(miembro.telefonoNormalizado());
 	}
+
+	@Test
+	void sinSesionVerificarClaveDa401() throws Exception {
+		String cuerpo = "{\"claveActual\":\"Cualquiera123\"}";
+		MvcResult r = mvc
+				.perform(post("/api/cuenta/verificar-clave").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+				.andReturn();
+
+		assertThat(r.getResponse().getStatus()).isEqualTo(401);
+	}
+
+	@Test
+	void verificarClaveActualRespondeTrueOFalseSegunCoincida() throws Exception {
+		DatosMiembro miembro = registrarEIniciarSesionMiembro();
+
+		MvcResult ok = mvc.perform(post("/api/cuenta/verificar-clave").session(miembro.sesion())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"claveActual\":\"" + CLAVE_INICIAL + "\"}"))
+				.andReturn();
+		assertThat(ok.getResponse().getStatus()).isEqualTo(200);
+		assertThat(leerJson(ok).get("valida").asBoolean()).isTrue();
+
+		MvcResult mal = mvc.perform(post("/api/cuenta/verificar-clave").session(miembro.sesion())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"claveActual\":\"ClaveIncorrecta\"}"))
+				.andReturn();
+		assertThat(mal.getResponse().getStatus()).isEqualTo(200);
+		assertThat(leerJson(mal).get("valida").asBoolean()).isFalse();
+	}
+
+	@Test
+	void modificarMiCuentaRechazaClaveNuevaIgualALaActual() throws Exception {
+		DatosMiembro miembro = registrarEIniciarSesionMiembro();
+		String cuerpo = """
+				{
+					"telefono": "0414-1234567",
+					"claveActual": "%s",
+					"claveNueva": "%s"
+				}
+				""".formatted(CLAVE_INICIAL, CLAVE_INICIAL);
+
+		MvcResult r = mvc.perform(
+				put("/api/cuenta").session(miembro.sesion()).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+				.andReturn();
+
+		assertThat(r.getResponse().getStatus()).isEqualTo(400);
+		JsonNode body = leerJson(r);
+		assertThat(body.get("mensaje").asString()).isEqualTo(CodigosValidacion.CLAVE_IGUAL_ACTUAL);
+		assertThat(body.get("campos").get("claveNueva").asString()).isEqualTo(CodigosValidacion.CLAVE_IGUAL_ACTUAL);
+	}
 }
