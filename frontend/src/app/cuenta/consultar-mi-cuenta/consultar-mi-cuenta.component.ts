@@ -24,13 +24,27 @@ export class ConsultarMiCuentaComponent implements OnInit {
   private readonly sesion = inject(SesionService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly estadoNavegacion = this.router.currentNavigation()?.extras.state as
+    | { mensajeExito?: unknown }
+    | undefined;
 
   protected readonly msg = MSG;
   protected readonly cuenta = signal<CuentaDetalle | null>(null);
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
+  protected readonly exito = signal<string | null>(null);
 
   ngOnInit(): void {
+    const mensajeExito =
+      this.estadoNavegacion?.mensajeExito ??
+      (typeof history !== 'undefined' ? (history.state as { mensajeExito?: unknown } | null)?.mensajeExito : undefined);
+    if (typeof mensajeExito === 'string' && mensajeExito.length > 0) {
+      this.exito.set(mensajeExito);
+      if (typeof history !== 'undefined' && (history.state as { mensajeExito?: unknown } | null)?.mensajeExito !== undefined) {
+        const { mensajeExito: _, ...resto } = history.state as Record<string, unknown>;
+        history.replaceState(resto, '');
+      }
+    }
     this.cargar();
   }
 
@@ -52,6 +66,7 @@ export class ConsultarMiCuentaComponent implements OnInit {
           if (!validada) {
             this.cuenta.set(null);
             this.cargando.set(false);
+            this.exito.set(null);
             this.error.set(MSG.comunes.errorCarga);
             return;
           }
@@ -66,6 +81,7 @@ export class ConsultarMiCuentaComponent implements OnInit {
         error: (err: HttpErrorResponse) => {
           this.cuenta.set(null);
           this.cargando.set(false);
+          this.exito.set(null);
           if (err.status === 401) {
             this.sesion.limpiar();
             this.error.set(MSG.comunes.sesionRequerida);
@@ -91,32 +107,33 @@ export class ConsultarMiCuentaComponent implements OnInit {
     }
   }
 
+  protected aceptarExito(): void {
+    this.exito.set(null);
+  }
+
   protected etiquetaRol(rol: Rol): string {
     return rol === 'ADMINISTRADOR' ? 'Administrador' : 'Miembro';
   }
 
   private validarYNormalizarCuenta(datos: CuentaDetalle | null | undefined): CuentaDetalle | null {
     if (!datos || typeof datos !== 'object') return null;
-    if (
-      typeof datos.nombre !== 'string' ||
-      typeof datos.cedula !== 'string' ||
-      typeof datos.correo !== 'string' ||
-      typeof datos.telefono !== 'string'
-    ) {
+    if (typeof datos.nombre !== 'string' || typeof datos.correo !== 'string') {
       return null;
     }
-    if (estaVacio(datos.nombre) || estaVacio(datos.cedula) || estaVacio(datos.correo) || estaVacio(datos.telefono)) {
+    if (datos.cedula != null && typeof datos.cedula !== 'string') return null;
+    if (datos.telefono != null && typeof datos.telefono !== 'string') return null;
+    if (estaVacio(datos.nombre) || estaVacio(datos.correo)) {
       return null;
     }
     const correo = datos.correo.trim();
     if (!FORMATO_CORREO.test(correo)) return null;
-    const telefono = normalizarTelefono(datos.telefono);
-    if (!telefonoValido(telefono)) return null;
+    const telefono = normalizarTelefono(datos.telefono ?? '');
+    if (telefono !== '' && !telefonoValido(telefono)) return null;
     if (datos.rol !== 'MIEMBRO' && datos.rol !== 'ADMINISTRADOR') return null;
 
     return {
       nombre: datos.nombre.trim(),
-      cedula: datos.cedula.trim(),
+      cedula: (datos.cedula ?? '').trim(),
       correo,
       telefono,
       rol: datos.rol,

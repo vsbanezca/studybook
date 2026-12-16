@@ -10,9 +10,11 @@
     <p class="subtitulo-cuenta">Actualiza tu teléfono o cambia tu contraseña.</p>
   </header>
 
-  @if (modificado()) {
-    <sb-message tipo="exito" [texto]="textoExito" (aceptado)="aceptarExito()" />
-  } @else if (cargando()) {
+  @if (mensaje(); as m) {
+    <sb-message [tipo]="m.tipo" [texto]="m.texto" [detalle]="m.detalle" (aceptado)="cerrarMensaje()" />
+  }
+
+  @if (cargando()) {
     <section class="tarjeta-formulario" aria-busy="true" aria-label="Cargando formulario">
       <div class="skeleton-campo"></div>
       <div class="skeleton-campo"></div>
@@ -27,7 +29,7 @@
         </div>
         <div class="identidad-item">
           <dt class="identidad-etiqueta">Cédula</dt>
-          <dd class="identidad-valor">{{ datos.cedula }}</dd>
+          <dd class="identidad-valor">{{ datos.cedula || 'No registrada' }}</dd>
         </div>
         <div class="identidad-item">
           <dt class="identidad-etiqueta">Correo institucional</dt>

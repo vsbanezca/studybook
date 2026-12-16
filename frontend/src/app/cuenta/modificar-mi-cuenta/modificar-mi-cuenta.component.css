@@ -1,6 +1,7 @@
 .pagina-cuenta {
   display: grid;
   gap: var(--sb-space-6);
+  min-width: 0;
   padding-block: var(--sb-space-8);
 }
 
@@ -35,6 +36,7 @@
 .tarjeta-formulario {
   display: grid;
   gap: var(--sb-space-6);
+  min-width: 0;
   padding: var(--sb-space-6);
   border-radius: var(--sb-radius-card);
   background: var(--sb-bg);
@@ -45,6 +47,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sb-space-4);
+  min-width: 0;
   margin: 0;
   padding: var(--sb-space-4);
   border-radius: var(--sb-radius-control);
@@ -54,6 +57,7 @@
 .identidad-item {
   display: grid;
   gap: var(--sb-space-1);
+  min-width: 0;
 }
 
 .identidad-etiqueta {
@@ -78,6 +82,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sb-space-4);
+  min-width: 0;
 }
 
 .campo-clave {
@@ -134,7 +139,7 @@
   background: var(--sb-cancelled-bg);
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 768px) {
   .pagina-cuenta {
     padding-block: var(--sb-space-6);
   }

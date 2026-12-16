@@ -12,6 +12,8 @@
 
   @if (error(); as textoError) {
     <sb-message tipo="error" [texto]="textoError" (aceptado)="aceptarError()" />
+  } @else if (exito(); as textoExito) {
+    <sb-message tipo="exito" [texto]="textoExito" (aceptado)="aceptarExito()" />
   }
 
   @if (cargando()) {
@@ -38,7 +40,7 @@
 
         <div class="dato-item">
           <dt class="dato-etiqueta">Cédula</dt>
-          <dd class="dato-valor">{{ datos.cedula }}</dd>
+          <dd class="dato-valor">{{ datos.cedula || 'No registrada' }}</dd>
         </div>
 
         <div class="dato-item">
@@ -48,7 +50,7 @@
 
         <div class="dato-item">
           <dt class="dato-etiqueta">Teléfono</dt>
-          <dd class="dato-valor">{{ datos.telefono }}</dd>
+          <dd class="dato-valor">{{ datos.telefono || 'No registrado' }}</dd>
         </div>
 
         <div class="dato-item">

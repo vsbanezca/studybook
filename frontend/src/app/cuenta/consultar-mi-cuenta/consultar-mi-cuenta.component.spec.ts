@@ -95,6 +95,27 @@ describe('ConsultarMiCuentaComponent', () => {
     });
   });
 
+  it('renderiza correctamente una cuenta precargada de Administrador sin cedula ni telefono', async () => {
+    sesion.establecer({ nombre: 'Administrador', correo: 'admin@studybook.dev', rol: 'ADMINISTRADOR' });
+    crearComponente();
+
+    http.expectOne('/api/cuenta').flush({
+      nombre: 'Administrador',
+      cedula: '',
+      correo: 'admin@studybook.dev',
+      telefono: '',
+      rol: 'ADMINISTRADOR',
+    });
+    await fixture.whenStable();
+
+    expect(el.querySelector('sb-message')).toBeNull();
+    expect(el.textContent).toContain('Administrador');
+    expect(el.textContent).toContain('admin@studybook.dev');
+    expect(el.textContent).toContain('No registrada');
+    expect(el.textContent).toContain('No registrado');
+    expect(el.querySelector('.chip-rol')?.textContent?.trim()).toBe('Administrador');
+  });
+
   it('redirige a /iniciar-sesion en authGuard y en el componente cuando no hay sesion sin consultar el API', async () => {
     const resultadoGuard = TestBed.runInInjectionContext(() => authGuard({} as never, {} as never));
     expect(resultadoGuard instanceof UrlTree ? router.serializeUrl(resultadoGuard) : resultadoGuard).toBe(
@@ -193,5 +214,28 @@ describe('ConsultarMiCuentaComponent', () => {
     await fixture.whenStable();
 
     expect(navigateSpy).toHaveBeenCalledWith('/iniciar-sesion');
+  });
+
+  it('muestra banner de exito si llega con mensajeExito en el estado de navegacion y lo oculta al pulsar Aceptar', async () => {
+    sesion.establecer({ nombre: 'María Pérez', correo: 'maria@ucab.edu.ve', rol: 'MIEMBRO' });
+    history.replaceState({ mensajeExito: MSG.cuenta.modificada }, '');
+    crearComponente();
+
+    http.expectOne('/api/cuenta').flush({
+      nombre: 'María Pérez',
+      cedula: '12345678',
+      correo: 'maria@ucab.edu.ve',
+      telefono: '04249876543',
+      rol: 'MIEMBRO',
+    });
+    await fixture.whenStable();
+
+    const banner = el.querySelector('sb-message');
+    expect(banner?.textContent).toContain(MSG.cuenta.modificada);
+    expect(banner?.textContent).toContain(MSG.comunes.aceptar);
+
+    banner!.querySelector<HTMLButtonElement>('button')!.click();
+    await fixture.whenStable();
+    expect(el.querySelector('sb-message')).toBeNull();
   });
 });

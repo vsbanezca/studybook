@@ -1,10 +1,8 @@
-import { Dialog } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { DialogoMensajeComponent, opcionesDialogoMensaje } from '../../compartido/dialogo-mensaje/dialogo-mensaje.component';
 import { MSG } from '../../compartido/messages';
 import { normalizarTelefono } from '../../compartido/telefono';
 import { DatoConfirmacion, SbConfirmDialogComponent } from '../../compartido/ui/sb-confirm-dialog/sb-confirm-dialog.component';
@@ -16,6 +14,7 @@ import { REGLAS } from '../../compartido/validacion/validation-rules';
 import {
   bytesMaximos, estaVacio, largoMinimo, marcarErrorServidor, obligatorio, telefonoValidator,
 } from '../../compartido/validacion/validators';
+import { SesionService } from '../../core/sesion.service';
 import { CuentaDetalle, DatosModificarCuenta } from '../cuenta.model';
 import { CuentaService } from '../cuenta.service';
 
@@ -85,16 +84,21 @@ function coincideCon(otroCampo: Campo): ValidatorFn {
 })
 export class ModificarMiCuentaComponent implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
-  private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);
   private readonly cuentas = inject(CuentaService);
+  private readonly sesion = inject(SesionService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly cuenta = signal<CuentaDetalle | null>(null);
   protected readonly cargando = signal(true);
   protected readonly enviando = signal(false);
   protected readonly confirmando = signal(false);
-  protected readonly modificado = signal(false);
+  protected readonly mensaje = signal<{
+    tipo: 'error' | 'aviso';
+    texto: string;
+    detalle?: string;
+    volverAlAceptar?: boolean;
+  } | null>(null);
 
   protected readonly verActual = signal(false);
   protected readonly verNueva = signal(false);
@@ -104,7 +108,6 @@ export class ModificarMiCuentaComponent implements OnInit {
   protected readonly mensajes = MENSAJES;
   protected readonly minimoClave = REGLAS.clave.minimo;
   protected readonly textoConfirmar = MSG.cuenta.confirmarModificacion;
-  protected readonly textoExito = MSG.cuenta.modificada;
 
   protected readonly form = this.fb.group({
     telefono: ['', [obligatorio, telefonoValidator]],
@@ -122,18 +125,32 @@ export class ModificarMiCuentaComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    if (!this.sesion.autenticado()) {
+      this.cargando.set(false);
+      void this.router.navigateByUrl('/iniciar-sesion');
+      return;
+    }
     this.vincularValidacionClaves();
-    this.cuentas.consultarMiCuenta().subscribe({
-      next: (datos) => {
-        this.cuenta.set(datos);
-        this.form.patchValue({ telefono: datos.telefono });
-        this.cargando.set(false);
-      },
-      error: () => {
-        this.cargando.set(false);
-        this.avisarYVolver(MSG.comunes.errorCarga);
-      },
-    });
+    this.cuentas
+      .consultarMiCuenta()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (datos) => {
+          this.cuenta.set(datos);
+          this.form.patchValue({ telefono: datos.telefono });
+          this.cargando.set(false);
+        },
+        error: (error: unknown) => {
+          this.cargando.set(false);
+          const http = error instanceof HttpErrorResponse ? error : null;
+          if (http?.status === 401) {
+            this.sesion.limpiar();
+            this.mensaje.set({ tipo: 'error', texto: MSG.comunes.sesionRequerida, volverAlAceptar: true });
+            return;
+          }
+          this.mensaje.set({ tipo: 'error', texto: MSG.comunes.errorCarga, volverAlAceptar: true });
+        },
+      });
   }
 
   protected claveNuevaCumpleMinimo(): boolean {
@@ -148,17 +165,14 @@ export class ModificarMiCuentaComponent implements OnInit {
   /** Valida y, si todo es correcto y hay cambios, abre la confirmacion Si/No sin exponer las claves. */
   protected solicitarConfirmacion(): void {
     if (this.enviando() || this.confirmando()) return;
+    this.mensaje.set(null);
     this.form.markAllAsTouched();
     this.actualizarValidacionClaves();
 
     const invalidos = listarErrores(this.form, ETIQUETAS, MENSAJES);
     if (invalidos.length > 0) {
-      const detalle = invalidos.map((e) => `${e.etiqueta}: ${e.texto}`);
-      const ref = this.dialog.open(
-        DialogoMensajeComponent,
-        opcionesDialogoMensaje({ titulo: MSG.comunes.datosInvalidos, detalle }),
-      );
-      ref.closed.subscribe(() => this.enfocar(invalidos[0].campo));
+      const detalle = invalidos.map((e) => `${e.etiqueta}: ${e.texto}`).join('. ');
+      this.mensaje.set({ tipo: 'error', texto: MSG.comunes.datosInvalidos, detalle });
       return;
     }
 
@@ -168,7 +182,7 @@ export class ModificarMiCuentaComponent implements OnInit {
     const cambiaClave = this.intentaCambiarClave();
 
     if (telefonoNuevo === telefonoActual && !cambiaClave) {
-      this.dialog.open(DialogoMensajeComponent, opcionesDialogoMensaje({ titulo: MSG.cuenta.sinCambios }));
+      this.mensaje.set({ tipo: 'aviso', texto: MSG.cuenta.sinCambios });
       return;
     }
 
@@ -186,6 +200,7 @@ export class ModificarMiCuentaComponent implements OnInit {
 
   protected confirmarModificacion(): void {
     this.confirmando.set(false);
+    this.mensaje.set(null);
     this.enviando.set(true);
     const v = this.form.getRawValue();
     const payload: DatosModificarCuenta = { telefono: normalizarTelefono(v.telefono) };
@@ -194,20 +209,36 @@ export class ModificarMiCuentaComponent implements OnInit {
       payload.claveNueva = v.claveNueva;
     }
 
-    this.cuentas.modificarMiCuenta(payload).subscribe({
-      next: () => {
-        this.enviando.set(false);
-        this.modificado.set(true);
-      },
-      error: (error: unknown) => {
-        this.enviando.set(false);
-        this.alFallar(error);
-      },
-    });
+    this.cuentas
+      .modificarMiCuenta(payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (actualizada) => {
+          this.enviando.set(false);
+          this.sesion.establecer({
+            nombre: actualizada.nombre,
+            correo: actualizada.correo,
+            rol: actualizada.rol,
+          });
+          void this.router.navigateByUrl('/mi-cuenta', { state: { mensajeExito: MSG.cuenta.modificada } });
+        },
+        error: (error: unknown) => {
+          this.enviando.set(false);
+          this.alFallar(error);
+        },
+      });
   }
 
-  protected aceptarExito(): void {
-    this.router.navigateByUrl('/mi-cuenta');
+  protected cerrarMensaje(): void {
+    const actual = this.mensaje();
+    this.mensaje.set(null);
+    if (!this.sesion.autenticado()) {
+      void this.router.navigateByUrl('/iniciar-sesion');
+      return;
+    }
+    if (actual?.volverAlAceptar) {
+      void this.router.navigateByUrl('/mi-cuenta');
+    }
   }
 
   private vincularValidacionClaves(): void {
@@ -244,32 +275,25 @@ export class ModificarMiCuentaComponent implements OnInit {
 
   private alFallar(error: unknown): void {
     const http = error instanceof HttpErrorResponse ? error : null;
-    let titulo: string = MSG.comunes.errorServidor;
-    let detalle: string[] | undefined;
-    let primero: Campo | null = null;
+    if (http?.status === 401) {
+      this.sesion.limpiar();
+      this.mensaje.set({ tipo: 'error', texto: MSG.comunes.sesionRequerida });
+      return;
+    }
     if (http?.status === 400 || http?.status === 404) {
-      titulo = textoDeMensaje(http.error?.mensaje);
+      const texto = textoDeMensaje(http.error?.mensaje);
       const campos = (http.error?.campos ?? {}) as Record<string, string>;
       const lista: string[] = [];
       for (const [campo, valor] of Object.entries(campos)) {
         if (!(campo in this.form.controls)) continue;
-        const texto = textoDeCodigo(campo, valor);
-        marcarErrorServidor(this.form.controls[campo as Campo], texto);
-        primero ??= campo as Campo;
-        lista.push(`${ETIQUETAS[campo as Campo]}: ${texto}`);
+        const detalleCampo = textoDeCodigo(campo, valor);
+        marcarErrorServidor(this.form.controls[campo as Campo], detalleCampo);
+        lista.push(`${ETIQUETAS[campo as Campo]}: ${detalleCampo}`);
       }
-      detalle = titulo === MSG.comunes.datosInvalidos && lista.length > 0 ? lista : undefined;
+      const detalle = texto === MSG.comunes.datosInvalidos && lista.length > 0 ? lista.join('. ') : undefined;
+      this.mensaje.set({ tipo: 'error', texto, detalle });
+      return;
     }
-    const ref = this.dialog.open(DialogoMensajeComponent, opcionesDialogoMensaje({ titulo, detalle }));
-    ref.closed.subscribe(() => primero && this.enfocar(primero));
-  }
-
-  private avisarYVolver(titulo: string): void {
-    const ref = this.dialog.open(DialogoMensajeComponent, opcionesDialogoMensaje({ titulo }));
-    ref.closed.subscribe(() => this.router.navigateByUrl('/mi-cuenta'));
-  }
-
-  private enfocar(campo: string): void {
-    document.getElementById(campo)?.focus();
+    this.mensaje.set({ tipo: 'error', texto: MSG.comunes.errorServidor });
   }
 }
