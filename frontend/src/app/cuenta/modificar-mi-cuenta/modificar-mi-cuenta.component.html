@@ -1,0 +1,171 @@
+<main class="sb-contenedor pagina-cuenta">
+  <nav class="migas sb-apoyo" aria-label="Ruta de navegación">
+    <a routerLink="/mi-cuenta">Mi cuenta</a>
+    <sb-icon nombre="chevron-right" />
+    <span aria-current="page">Modificar cuenta</span>
+  </nav>
+
+  <header class="cabecera-cuenta">
+    <h1 class="sb-titulo-pantalla">Modificar cuenta</h1>
+    <p class="subtitulo-cuenta">Actualiza tu teléfono o cambia tu contraseña.</p>
+  </header>
+
+  @if (mensaje(); as m) {
+    <sb-message [tipo]="m.tipo" [texto]="m.texto" [detalle]="m.detalle" (aceptado)="cerrarMensaje()" />
+  }
+
+  @if (cargando()) {
+    <section class="tarjeta-formulario" aria-busy="true" aria-label="Cargando formulario">
+      <div class="skeleton-campo"></div>
+      <div class="skeleton-campo"></div>
+      <div class="skeleton-campo"></div>
+    </section>
+  } @else if (cuenta(); as datos) {
+    <form class="tarjeta-formulario" [formGroup]="form" (ngSubmit)="solicitarConfirmacion()" novalidate>
+      <dl class="resumen-identidad" aria-label="Datos no modificables">
+        <div class="identidad-item">
+          <dt class="identidad-etiqueta">Nombre completo</dt>
+          <dd class="identidad-valor">{{ datos.nombre }}</dd>
+        </div>
+        <div class="identidad-item">
+          <dt class="identidad-etiqueta">Cédula</dt>
+          <dd class="identidad-valor">{{ datos.cedula || 'No registrada' }}</dd>
+        </div>
+        <div class="identidad-item">
+          <dt class="identidad-etiqueta">Correo institucional</dt>
+          <dd class="identidad-valor">{{ datos.correo }}</dd>
+        </div>
+      </dl>
+
+      <section class="seccion-campos">
+        <h2 class="sb-titulo-seccion">Datos de contacto</h2>
+
+        <div class="sb-campo">
+          <label class="sb-etiqueta" for="telefono">Teléfono</label>
+          <input
+            id="telefono"
+            class="sb-input"
+            type="tel"
+            autocomplete="tel"
+            formControlName="telefono"
+            [sbCampo]="form.controls.telefono"
+          />
+          <sb-field-error idMensaje="telefono-error" [control]="form.controls.telefono" [mensajes]="mensajes.telefono" />
+        </div>
+      </section>
+
+      <section class="seccion-campos">
+        <h2 class="sb-titulo-seccion">Cambiar contraseña (opcional)</h2>
+        <p class="subtitulo-cuenta">Deja estos campos vacíos si no deseas cambiar tu contraseña.</p>
+
+        <div class="sb-campo">
+          <label class="sb-etiqueta" for="claveActual">Contraseña actual</label>
+          <div class="campo-clave">
+            <input
+              id="claveActual"
+              class="sb-input"
+              [type]="verActual() ? 'text' : 'password'"
+              autocomplete="current-password"
+              formControlName="claveActual"
+              [sbCampo]="form.controls.claveActual"
+            />
+            <button
+              type="button"
+              class="btn-ojo"
+              (click)="verActual.set(!verActual())"
+              [attr.aria-label]="verActual() ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual'"
+            >
+              <sb-icon [nombre]="verActual() ? 'eye-off' : 'eye'" />
+            </button>
+          </div>
+          <sb-field-error
+            idMensaje="claveActual-error"
+            [control]="form.controls.claveActual"
+            [mensajes]="mensajes.claveActual"
+          />
+        </div>
+
+        <div class="fila-doble">
+          <div class="sb-campo">
+            <label class="sb-etiqueta" for="claveNueva">Nueva contraseña</label>
+            <div class="campo-clave">
+              <input
+                id="claveNueva"
+                class="sb-input"
+                [type]="verNueva() ? 'text' : 'password'"
+                autocomplete="new-password"
+                formControlName="claveNueva"
+                [sbCampo]="form.controls.claveNueva"
+                sbAyuda="claveNueva-ayuda"
+              />
+              <button
+                type="button"
+                class="btn-ojo"
+                (click)="verNueva.set(!verNueva())"
+                [attr.aria-label]="verNueva() ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña'"
+              >
+                <sb-icon [nombre]="verNueva() ? 'eye-off' : 'eye'" />
+              </button>
+            </div>
+            <sb-field-error
+              idMensaje="claveNueva-error"
+              [control]="form.controls.claveNueva"
+              [mensajes]="mensajes.claveNueva"
+            />
+            <small class="requisito sb-apoyo" id="claveNueva-ayuda" [class.cumplido]="claveNuevaCumpleMinimo()">
+              <sb-icon [nombre]="claveNuevaCumpleMinimo() ? 'circle-check' : 'info'" />
+              Mínimo {{ minimoClave }} caracteres{{ claveNuevaCumpleMinimo() ? ': cumplido' : '' }}
+            </small>
+          </div>
+
+          <div class="sb-campo">
+            <label class="sb-etiqueta" for="confirmarClave">Confirmar nueva contraseña</label>
+            <div class="campo-clave">
+              <input
+                id="confirmarClave"
+                class="sb-input"
+                [type]="verConfirmar() ? 'text' : 'password'"
+                autocomplete="new-password"
+                formControlName="confirmarClave"
+                [sbCampo]="form.controls.confirmarClave"
+              />
+              <button
+                type="button"
+                class="btn-ojo"
+                (click)="verConfirmar.set(!verConfirmar())"
+                [attr.aria-label]="verConfirmar() ? 'Ocultar confirmación de contraseña' : 'Mostrar confirmación de contraseña'"
+              >
+                <sb-icon [nombre]="verConfirmar() ? 'eye-off' : 'eye'" />
+              </button>
+            </div>
+            <sb-field-error
+              idMensaje="confirmarClave-error"
+              [control]="form.controls.confirmarClave"
+              [mensajes]="mensajes.confirmarClave"
+            />
+          </div>
+        </div>
+      </section>
+
+      <div class="acciones-formulario">
+        <a class="sb-btn sb-btn-secundario" routerLink="/mi-cuenta">Cancelar</a>
+        <button
+          type="submit"
+          class="sb-btn sb-btn-primario"
+          [disabled]="enviando() || form.pending"
+          [attr.aria-busy]="enviando() ? 'true' : null"
+        >
+          Guardar cambios
+        </button>
+      </div>
+    </form>
+  }
+
+  <sb-confirm-dialog
+    [abierto]="confirmando()"
+    [titulo]="textoConfirmar"
+    [datos]="datosConfirmacion"
+    (confirmado)="confirmarModificacion()"
+    (rechazado)="rechazarConfirmacion()"
+  />
+</main>

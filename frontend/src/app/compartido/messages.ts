@@ -38,6 +38,18 @@ export const MSG = {
     telefonoFormato:   'El teléfono debe tener de 10 a 15 dígitos, con + opcional al inicio', // PROPUESTA
     claveCorta:        'La contraseña debe tener al menos 8 caracteres',          // PROPUESTA
     claveLarga:        'La contraseña debe tener como máximo 72 caracteres',      // PROPUESTA
+    modificada:             'La cuenta se ha modificado exitosamente',              // PROPUESTA
+    confirmarModificacion:  '¿Confirmas la modificación de tu cuenta?',             // PROPUESTA
+    cuentaNoExiste:         'No se encontró la cuenta',                             // PROPUESTA
+    claveActualObligatoria: 'Ingresa tu contraseña actual',                         // PROPUESTA
+    claveNuevaObligatoria:  'Ingresa la nueva contraseña',                          // PROPUESTA
+    confirmarClaveObligatoria: 'Confirma la nueva contraseña',                      // PROPUESTA
+    claveActualIncorrecta:  'La contraseña actual es incorrecta',                   // PROPUESTA
+    clavesNoCoinciden:      'Las contraseñas no coinciden',                         // PROPUESTA
+    sinCambios:             'No realizaste cambios en tu cuenta',                   // PROPUESTA
+    claveActualizada:       'Se actualizará',                                       // PROPUESTA
+    claveSinCambios:        'Sin cambios',                                          // PROPUESTA
+    claveIgualActual:       'La nueva contraseña debe ser diferente a la actual',   // PROPUESTA
   },
   espacio: {
     creado:            'El espacio se ha creado exitosamente',                    // PROPUESTA

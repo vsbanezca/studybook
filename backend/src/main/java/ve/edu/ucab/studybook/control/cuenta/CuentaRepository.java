@@ -58,4 +58,8 @@ public class CuentaRepository extends JsonRepository<Cuenta> {
 		}
 		return new ResultadoGuardado(guardar(cuenta), null);
 	}
+
+	public synchronized boolean actualizar(Cuenta cuenta) {
+		return reemplazar(cuenta.id(), cuenta);
+	}
 }

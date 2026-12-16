@@ -50,6 +50,11 @@ const INICIAR_SESION: EnlaceNav = { etiqueta: 'Iniciar sesión', ruta: 'iniciar-
             @if (menuAbierto()) {
               <div class="menu" role="menu">
                 <p class="usuario">{{ nombre() }}</p>
+                @if (mostrarMiCuenta()) {
+                  <a class="opcion" role="menuitem" routerLink="/mi-cuenta" (click)="cerrarMenu()">
+                    <sb-icon nombre="user" />Mi cuenta
+                  </a>
+                }
                 <button type="button" class="opcion" role="menuitem" (click)="cerrarSesion()">
                   <sb-icon nombre="log-out" />Cerrar sesión
                 </button>
@@ -96,6 +101,7 @@ const INICIAR_SESION: EnlaceNav = { etiqueta: 'Iniciar sesión', ruta: 'iniciar-
       display: flex; align-items: center; gap: var(--sb-space-2); width: 100%; min-height: var(--sb-control-h);
       margin-top: var(--sb-space-2); padding: 0 var(--sb-space-3); border: 0; border-radius: var(--sb-radius-control);
       background: none; color: var(--sb-text); font: inherit; font-weight: 500; cursor: pointer; text-align: left;
+      text-decoration: none; box-sizing: border-box;
     }
     .opcion:hover { background: var(--sb-surface); }
     .opcion sb-icon { font-size: 18px; color: var(--sb-primary-600); }
@@ -163,4 +169,12 @@ export class SbHeaderComponent {
       ? candidatos.filter((e) => this.router.config.some((r) => r.path === e.ruta))
       : candidatos;
   });
+
+  protected readonly mostrarMiCuenta = computed(
+    () => !this.soloRutasExistentes() || this.router.config.some((r) => r.path === 'mi-cuenta'),
+  );
+
+  protected cerrarMenu(): void {
+    this.menuAbierto.set(false);
+  }
 }

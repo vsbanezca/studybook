@@ -71,7 +71,11 @@ export class SbMessageComponent {
     if (eraError) {
       // Tras un error, el foco vuelve al primer campo con error.
       queueMicrotask(() =>
-        this.doc.querySelector<HTMLElement>('[aria-invalid="true"], .ng-invalid.ng-touched')?.focus(),
+        this.doc
+          .querySelector<HTMLElement>(
+            '[aria-invalid="true"], input.ng-invalid.ng-touched, select.ng-invalid.ng-touched, textarea.ng-invalid.ng-touched',
+          )
+          ?.focus(),
       );
     }
   }

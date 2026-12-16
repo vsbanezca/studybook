@@ -17,8 +17,8 @@ export interface ErrorCampo {
 
 /** Orden en que se elige el mensaje cuando un campo tiene mas de un error. */
 const PRIORIDAD = [
-  'servidor', 'required', 'correo', 'dominio', 'digitos', 'telefono', 'minlength', 'maxlength', 'entero',
-  'fechaPasada', 'horaPasada', 'finNoPosterior', 'capacidad',
+  'servidor', 'required', 'correo', 'dominio', 'digitos', 'telefono', 'minlength', 'maxlength',
+  'claveIgualActual', 'clavesDistintas', 'entero', 'fechaPasada', 'horaPasada', 'finNoPosterior', 'capacidad',
 ];
 
 const PREDETERMINADOS: Record<string, string> = {
@@ -31,6 +31,9 @@ const PREDETERMINADOS: Record<string, string> = {
   fechaPasada: MSG.reserva.fechaPasada,
   horaPasada: MSG.reserva.horaInicioPasada,
   finNoPosterior: MSG.reserva.finNoPosterior,
+  clavesDistintas: MSG.cuenta.clavesNoCoinciden,
+  claveActualIncorrecta: MSG.cuenta.claveActualIncorrecta,
+  claveIgualActual: MSG.cuenta.claveIgualActual,
 };
 
 /** Texto de la regla de capacidad de un espacio. */
@@ -83,6 +86,7 @@ const TEXTOS_POR_CODIGO: Record<string, string> = {
   reserva_no_existe: MSG.reserva.noExiste,
   reserva_ya_cancelada: MSG.reserva.yaCancelada,
   reserva_pasada: MSG.reserva.pasadaNoCancelable,
+  clave_igual_actual: MSG.cuenta.claveIgualActual,
   // Formato (Bean Validation y reglas del reloj del servidor)
   obligatorio: MSG.comunes.campoObligatorio,
   formato: 'El formato no es válido',
@@ -105,6 +109,12 @@ const TEXTOS_POR_CAMPO: Record<string, string> = {
   'capacidad.minimo': MSG.espacio.capacidadInvalida,
   'cantidad.minimo': MSG.equipamiento.cantidadInvalida,
   'asistentes.minimo': MSG.reserva.asistentesInvalidos,
+  'claveActual.obligatorio': MSG.cuenta.claveActualObligatoria,
+  'claveActual.clave_actual_incorrecta': MSG.cuenta.claveActualIncorrecta,
+  'claveNueva.obligatorio': MSG.cuenta.claveNuevaObligatoria,
+  'claveNueva.longitud_minima': MSG.cuenta.claveCorta,
+  'claveNueva.longitud_maxima': MSG.cuenta.claveLarga,
+  'claveNueva.clave_igual_actual': MSG.cuenta.claveIgualActual
 };
 
 /**
