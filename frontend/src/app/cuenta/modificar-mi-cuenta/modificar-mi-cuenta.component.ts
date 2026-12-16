@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { merge } from 'rxjs';
 import { MSG } from '../../compartido/messages';
 import { normalizarTelefono } from '../../compartido/telefono';
 import { DatoConfirmacion, SbConfirmDialogComponent } from '../../compartido/ui/sb-confirm-dialog/sb-confirm-dialog.component';
@@ -12,7 +13,8 @@ import { SbMessageComponent } from '../../compartido/ui/sb-message/sb-message.co
 import { Mensajes, listarErrores, textoDeCodigo, textoDeMensaje } from '../../compartido/validacion/validation-messages';
 import { REGLAS } from '../../compartido/validacion/validation-rules';
 import {
-  bytesMaximos, estaVacio, largoMinimo, marcarErrorServidor, obligatorio, telefonoValidator,
+  bytesMaximos, claveActualValida, claveNuevaDistintaDeActual, contrasenaDistintaActual, estaVacio, largoMinimo,
+  marcarErrorServidor, obligatorio, telefonoValidator,
 } from '../../compartido/validacion/validators';
 import { SesionService } from '../../core/sesion.service';
 import { CuentaDetalle, DatosModificarCuenta } from '../cuenta.model';
@@ -29,7 +31,10 @@ const ETIQUETAS: Record<Campo, string> = {
 
 const MENSAJES: Record<Campo, Mensajes> = {
   telefono: { required: MSG.cuenta.telefonoObligatorio, telefono: MSG.cuenta.telefonoFormato },
-  claveActual: { required: MSG.cuenta.claveActualObligatoria },
+  claveActual: {
+    required: MSG.cuenta.claveActualObligatoria,
+    claveActualIncorrecta: MSG.cuenta.claveActualIncorrecta,
+  },
   claveNueva: {
     required: MSG.cuenta.claveNuevaObligatoria,
     minlength: MSG.cuenta.claveCorta,
@@ -49,16 +54,6 @@ function obligatorioSiAlguno(otrosCampos: Campo[]): ValidatorFn {
     if (!grupo) return null;
     const hayCambioClave = otrosCampos.some((nombre) => !estaVacio(grupo.get(nombre)?.value));
     return hayCambioClave && estaVacio(control.value) ? { required: true } : null;
-  };
-}
-
-/** Exige que la nueva clave sea distinta a la clave actual cuando ambas tienen texto. */
-function distintaDe(otroCampo: Campo): ValidatorFn {
-  return (control) => {
-    const valor = control.value as string | null;
-    const actual = control.parent?.get(otroCampo)?.value as string | null | undefined;
-    if (!valor || !actual) return null;
-    return valor === actual ? { claveIgualActual: true } : null;
   };
 }
 
@@ -88,6 +83,7 @@ export class ModificarMiCuentaComponent implements OnInit {
   private readonly cuentas = inject(CuentaService);
   private readonly sesion = inject(SesionService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   protected readonly cuenta = signal<CuentaDetalle | null>(null);
   protected readonly cargando = signal(true);
@@ -111,15 +107,20 @@ export class ModificarMiCuentaComponent implements OnInit {
 
   protected readonly form = this.fb.group({
     telefono: ['', [obligatorio, telefonoValidator]],
-    claveActual: ['', [obligatorioSiAlguno(['claveNueva', 'confirmarClave'])]],
+    claveActual: [
+      '',
+      [obligatorioSiAlguno(['claveNueva', 'confirmarClave'])],
+      [claveActualValida((clave) => this.cuentas.verificarClaveActual(clave))],
+    ],
     claveNueva: [
       '',
       [
         obligatorioSiAlguno(['claveActual', 'confirmarClave']),
         largoMinimo(REGLAS.clave.minimo),
         bytesMaximos(REGLAS.clave.maximoBytes),
-        distintaDe('claveActual'),
+        contrasenaDistintaActual('claveActual'),
       ],
+      [claveNuevaDistintaDeActual((clave) => this.cuentas.verificarClaveActual(clave))],
     ],
     confirmarClave: ['', [obligatorioSiAlguno(['claveActual', 'claveNueva']), coincideCon('claveNueva')]],
   });
@@ -164,7 +165,7 @@ export class ModificarMiCuentaComponent implements OnInit {
 
   /** Valida y, si todo es correcto y hay cambios, abre la confirmacion Si/No sin exponer las claves. */
   protected solicitarConfirmacion(): void {
-    if (this.enviando() || this.confirmando()) return;
+    if (this.enviando() || this.confirmando() || this.form.pending) return;
     this.mensaje.set(null);
     this.form.markAllAsTouched();
     this.actualizarValidacionClaves();
@@ -263,13 +264,26 @@ export class ModificarMiCuentaComponent implements OnInit {
 
     confirmarClave.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.actualizarValidacionClaves();
+      if (confirmarClave.hasError('clavesDistintas')) {
+        confirmarClave.markAsTouched();
+      }
     });
+
+    merge(claveActual.statusChanges, claveNueva.statusChanges)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.cdr.markForCheck();
+      });
   }
 
   private actualizarValidacionClaves(): void {
     const { claveActual, claveNueva, confirmarClave } = this.form.controls;
-    claveActual.updateValueAndValidity({ emitEvent: false });
-    claveNueva.updateValueAndValidity({ emitEvent: false });
+    if (estaVacio(claveActual.value)) {
+      claveActual.updateValueAndValidity({ emitEvent: false });
+    }
+    if (!claveNueva.pending) {
+      claveNueva.updateValueAndValidity({ emitEvent: false });
+    }
     confirmarClave.updateValueAndValidity({ emitEvent: false });
   }
 

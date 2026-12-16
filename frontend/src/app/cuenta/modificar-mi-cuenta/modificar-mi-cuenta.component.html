@@ -152,7 +152,7 @@
         <button
           type="submit"
           class="sb-btn sb-btn-primario"
-          [disabled]="enviando()"
+          [disabled]="enviando() || form.pending"
           [attr.aria-busy]="enviando() ? 'true' : null"
         >
           Guardar cambios

@@ -54,6 +54,16 @@ describe('ModificarMiCuentaComponent', () => {
     await fixture.whenStable();
   };
 
+  const responderVerificaciones = (respuestas: Record<string, boolean>) => {
+    const reqs = http.match((r) => r.method === 'POST' && r.url === '/api/cuenta/verificar-clave');
+    expect(reqs.length).toBe(Object.keys(respuestas).length);
+    for (const req of reqs) {
+      const clave = (req.request.body as { claveActual: string }).claveActual;
+      expect(clave in respuestas).toBe(true);
+      req.flush({ valida: respuestas[clave] });
+    }
+  };
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ModificarMiCuentaComponent],
@@ -67,6 +77,7 @@ describe('ModificarMiCuentaComponent', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     fixture?.destroy();
     document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = ''));
     http.verify();
@@ -134,11 +145,18 @@ describe('ModificarMiCuentaComponent', () => {
 
   it('valida nueva contraseña menor a 8 caracteres y contraseñas distintas con sb-message', async () => {
     await cargarCuenta();
+    vi.useFakeTimers();
     escribir('claveActual', 'ClaveActual1');
     escribir('claveNueva', '1234567');
     escribir('confirmarClave', 'Diferente1');
+    await vi.advanceTimersByTimeAsync(350);
+    http.expectOne('/api/cuenta/verificar-clave').flush({ valida: true });
+    fixture.detectChanges();
+
+    expect(el.querySelector('#confirmarClave-error')?.textContent).toContain(MSG.cuenta.clavesNoCoinciden);
+
     enviar();
-    await fixture.whenStable();
+    fixture.detectChanges();
 
     expect(banner()?.textContent).toContain(MSG.comunes.datosInvalidos);
     expect(banner()?.textContent).toContain(MSG.cuenta.claveCorta);
@@ -149,15 +167,18 @@ describe('ModificarMiCuentaComponent', () => {
 
   it('rechaza cambiar la contraseña por la misma contraseña actual', async () => {
     await cargarCuenta();
+    vi.useFakeTimers();
     escribir('claveActual', '12345678');
     escribir('claveNueva', '12345678');
     escribir('confirmarClave', '12345678');
-    await fixture.whenStable();
+    await vi.advanceTimersByTimeAsync(350);
+    http.expectOne('/api/cuenta/verificar-clave').flush({ valida: true });
+    fixture.detectChanges();
 
     expect(el.querySelector('#claveNueva-error')?.textContent).toContain(MSG.cuenta.claveIgualActual);
 
     enviar();
-    await fixture.whenStable();
+    fixture.detectChanges();
 
     expect(banner()?.textContent).toContain(MSG.comunes.datosInvalidos);
     expect(banner()?.textContent).toContain(MSG.cuenta.claveIgualActual);
@@ -242,15 +263,20 @@ describe('ModificarMiCuentaComponent', () => {
 
   it('muestra banner de error con Aceptar si el servidor responde 400 clave actual incorrecta', async () => {
     await cargarCuenta();
+    vi.useFakeTimers();
     escribir('claveActual', 'ClaveMala123');
     escribir('claveNueva', 'ClaveNueva123');
     escribir('confirmarClave', 'ClaveNueva123');
+    await vi.advanceTimersByTimeAsync(350);
+    responderVerificaciones({ ClaveMala123: true, ClaveNueva123: false });
+    fixture.detectChanges();
+
     enviar();
-    await fixture.whenStable();
+    fixture.detectChanges();
 
     const btnSi = Array.from(modalConfirmar()!.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Sí')!;
     btnSi.click();
-    await fixture.whenStable();
+    fixture.detectChanges();
 
     const req = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/cuenta');
     expect(req.request.body).toEqual({
@@ -262,11 +288,169 @@ describe('ModificarMiCuentaComponent', () => {
       { mensaje: 'clave_actual_incorrecta', campos: { claveActual: 'clave_actual_incorrecta' } },
       { status: 400, statusText: 'Bad Request' },
     );
-    await fixture.whenStable();
+    fixture.detectChanges();
 
     expect(banner()?.textContent).toContain(MSG.cuenta.claveActualIncorrecta);
     expect(banner()?.textContent).toContain(MSG.comunes.aceptar);
     expect(el.querySelector('#claveActual-error')?.textContent).toContain(MSG.cuenta.claveActualIncorrecta);
+  });
+
+  it('muestra error inmediato bajo claveActual tras 350 ms cuando es incorrecta y bloquea el modal', async () => {
+    await cargarCuenta();
+    vi.useFakeTimers();
+    escribir('claveActual', 'ClaveMala123');
+    await vi.advanceTimersByTimeAsync(350);
+
+    const req = http.expectOne((r) => r.method === 'POST' && r.url === '/api/cuenta/verificar-clave');
+    expect(req.request.body).toEqual({ claveActual: 'ClaveMala123' });
+    req.flush({ valida: false });
+    fixture.detectChanges();
+
+    expect(el.querySelector('#claveActual-error')?.textContent).toContain(MSG.cuenta.claveActualIncorrecta);
+
+    escribir('claveNueva', 'ClaveNueva123');
+    escribir('confirmarClave', 'ClaveNueva123');
+    await vi.advanceTimersByTimeAsync(350);
+    responderVerificaciones({ ClaveNueva123: false });
+    fixture.detectChanges();
+    enviar();
+    fixture.detectChanges();
+
+    expect(modalConfirmar()).toBeNull();
+    expect(banner()?.textContent).toContain(MSG.cuenta.claveActualIncorrecta);
+    http.expectNone('/api/cuenta');
+  });
+
+  it('limpia el error de claveActual en tiempo real al corregirla y permite confirmar y guardar', async () => {
+    const navegar = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    await cargarCuenta();
+    vi.useFakeTimers();
+
+    escribir('claveActual', 'ClaveMala123');
+    await vi.advanceTimersByTimeAsync(350);
+    http.expectOne('/api/cuenta/verificar-clave').flush({ valida: false });
+    fixture.detectChanges();
+    expect(el.querySelector('#claveActual-error')?.textContent).toContain(MSG.cuenta.claveActualIncorrecta);
+
+    escribir('claveActual', 'ClaveBuena123');
+    escribir('claveNueva', 'ClaveNueva123');
+    escribir('confirmarClave', 'ClaveNueva123');
+    await vi.advanceTimersByTimeAsync(350);
+    responderVerificaciones({ ClaveBuena123: true, ClaveNueva123: false });
+    fixture.detectChanges();
+
+    expect(el.querySelector('#claveActual-error')).toBeNull();
+
+    enviar();
+    fixture.detectChanges();
+    expect(modalConfirmar()).not.toBeNull();
+
+    const btnSi = Array.from(modalConfirmar()!.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Sí')!;
+    btnSi.click();
+    fixture.detectChanges();
+
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/cuenta');
+    expect(put.request.body).toEqual({
+      telefono: '04141234567',
+      claveActual: 'ClaveBuena123',
+      claveNueva: 'ClaveNueva123',
+    });
+    put.flush(cuentaInicial);
+    fixture.detectChanges();
+
+    expect(navegar).toHaveBeenCalledWith('/mi-cuenta', { state: { mensajeExito: MSG.cuenta.modificada } });
+  });
+
+  it('muestra error inmediato bajo claveNueva al repetir la contraseña actual y lo limpia al cambiarla', async () => {
+    await cargarCuenta();
+    vi.useFakeTimers();
+
+    escribir('claveActual', 'ClaveActual1');
+    await vi.advanceTimersByTimeAsync(350);
+    http.expectOne('/api/cuenta/verificar-clave').flush({ valida: true });
+
+    escribir('claveNueva', 'ClaveActual1');
+    fixture.detectChanges();
+    expect(el.querySelector('#claveNueva-error')?.textContent).toContain(MSG.cuenta.claveIgualActual);
+
+    escribir('claveNueva', 'ClaveDistinta1');
+    await vi.advanceTimersByTimeAsync(350);
+    responderVerificaciones({ ClaveDistinta1: false });
+    fixture.detectChanges();
+    expect(el.querySelector('#claveNueva-error')).toBeNull();
+  });
+
+  it('con claveActual vacio detecta la clave vigente en claveNueva tras 350 ms, bloquea el modal y limpia el error al cambiarla permitiendo guardar', async () => {
+    const navegar = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    await cargarCuenta();
+    vi.useFakeTimers();
+
+    escribir('claveNueva', 'ClaveVigente1');
+    await vi.advanceTimersByTimeAsync(350);
+    responderVerificaciones({ ClaveVigente1: true });
+    fixture.detectChanges();
+
+    expect(el.querySelector('#claveNueva-error')?.textContent).toContain(MSG.cuenta.claveIgualActual);
+
+    enviar();
+    fixture.detectChanges();
+    expect(modalConfirmar()).toBeNull();
+    expect(banner()?.textContent).toContain(MSG.cuenta.claveIgualActual);
+    http.expectNone('/api/cuenta');
+
+    escribir('claveNueva', 'ClaveDiferente1');
+    await vi.advanceTimersByTimeAsync(350);
+    responderVerificaciones({ ClaveDiferente1: false });
+    fixture.detectChanges();
+    expect(el.querySelector('#claveNueva-error')).toBeNull();
+
+    escribir('claveActual', 'ClaveVigente1');
+    escribir('confirmarClave', 'ClaveDiferente1');
+    await vi.advanceTimersByTimeAsync(350);
+    responderVerificaciones({ ClaveVigente1: true });
+    fixture.detectChanges();
+
+    enviar();
+    fixture.detectChanges();
+    expect(modalConfirmar()).not.toBeNull();
+
+    const btnSi = Array.from(modalConfirmar()!.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Sí')!;
+    btnSi.click();
+    fixture.detectChanges();
+
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/cuenta');
+    expect(put.request.body).toEqual({
+      telefono: '04141234567',
+      claveActual: 'ClaveVigente1',
+      claveNueva: 'ClaveDiferente1',
+    });
+    put.flush(cuentaInicial);
+    fixture.detectChanges();
+
+    expect(navegar).toHaveBeenCalledWith('/mi-cuenta', { state: { mensajeExito: MSG.cuenta.modificada } });
+  });
+
+  it('bloquea el envio mientras claveActual esta en verificacion pendiente', async () => {
+    await cargarCuenta();
+    vi.useFakeTimers();
+
+    escribir('claveActual', 'ClaveActual1');
+    escribir('claveNueva', 'ClaveNueva123');
+    escribir('confirmarClave', 'ClaveNueva123');
+    fixture.detectChanges();
+
+    const btnGuardar = el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(btnGuardar.disabled).toBe(true);
+
+    enviar();
+    fixture.detectChanges();
+    expect(modalConfirmar()).toBeNull();
+    http.expectNone('/api/cuenta');
+
+    await vi.advanceTimersByTimeAsync(350);
+    responderVerificaciones({ ClaveActual1: true, ClaveNueva123: false });
+    fixture.detectChanges();
+    expect(btnGuardar.disabled).toBe(false);
   });
 
   it('muestra banner errorServidor ante 500 al guardar', async () => {

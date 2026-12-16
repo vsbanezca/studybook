@@ -1,6 +1,7 @@
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { AbstractControl, AsyncValidatorFn, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { Observable, catchError, map, of, switchMap, timer } from 'rxjs';
 import { normalizarTelefono } from '../telefono';
 import { FORMATO_CORREO, FORMATO_TELEFONO, REGLAS, SOLO_DIGITOS } from './validation-rules';
 
@@ -156,6 +157,70 @@ export function revalidarAlCambiar(origen: AbstractControl, destino: AbstractCon
 /** Regla de cuando mostrar el error: nunca en un campo intacto, solo despues de salir del campo o de presionar el boton. */
 export function mostrarError(control: AbstractControl): boolean {
   return control.invalid && control.touched;
+}
+
+/** Exige que la nueva contrasena sea distinta a la de `campoActual` cuando ambas tienen texto. Clave: `claveIgualActual`. */
+export function contrasenaDistintaActual(campoActual: string): ValidatorFn {
+  return (control) => {
+    const valor = control.value;
+    const actual = control.parent?.get(campoActual)?.value;
+    if (typeof valor !== 'string' || typeof actual !== 'string' || valor === '' || actual === '') return null;
+    return valor === actual ? { claveIgualActual: true } : null;
+  };
+}
+
+function validadorClaveAsincrono(
+  verificar: (clave: string) => Observable<{ valida: boolean }>,
+  errorSiValida: boolean,
+  claveError: string,
+  esperaMs = 350,
+): AsyncValidatorFn {
+  let ultimoValor: string | null = null;
+  let ultimoResultado: ValidationErrors | null = null;
+
+  return (control) => {
+    if (estaVacio(control.value)) {
+      ultimoValor = null;
+      ultimoResultado = null;
+      return of(null);
+    }
+    const valor = String(control.value);
+    if (valor === ultimoValor) return of(ultimoResultado);
+
+    return timer(esperaMs).pipe(
+      switchMap(() => verificar(valor)),
+      map((res) => {
+        const error = res.valida === errorSiValida ? { [claveError]: true } : null;
+        ultimoValor = valor;
+        ultimoResultado = error;
+        if (error) control.markAsTouched();
+        return error;
+      }),
+      catchError(() => of(null)),
+    );
+  };
+}
+
+/**
+ * Valida de forma asincrona si la contrasena actual coincide con la del servidor tras `esperaMs` ms.
+ * Mantiene cache del ultimo valor verificado para no repetir peticiones al revalidar otros campos.
+ */
+export function claveActualValida(
+  verificar: (clave: string) => Observable<{ valida: boolean }>,
+  esperaMs = 350,
+): AsyncValidatorFn {
+  return validadorClaveAsincrono(verificar, false, 'claveActualIncorrecta', esperaMs);
+}
+
+/**
+ * Valida de forma asincrona que la nueva contrasena no coincida con la vigente en el servidor tras `esperaMs` ms.
+ * Mantiene cache del ultimo valor verificado para no repetir peticiones al revalidar otros campos.
+ */
+export function claveNuevaDistintaDeActual(
+  verificar: (clave: string) => Observable<{ valida: boolean }>,
+  esperaMs = 350,
+): AsyncValidatorFn {
+  return validadorClaveAsincrono(verificar, true, 'claveIgualActual', esperaMs);
 }
 
 /** Marca un campo con un error que decidio el servidor (por ejemplo, correo ya registrado). Se limpia al editar el campo. */

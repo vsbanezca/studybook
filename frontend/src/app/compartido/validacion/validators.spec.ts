@@ -1,10 +1,13 @@
 import { DestroyRef, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
+import { of, throwError } from 'rxjs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  ahoraEnZona, bytesMaximos, correoValido, dentroDeCapacidad, dominioInstitucional, enteroMinimo, fechaNoPasada,
-  horaFinPosterior, horaInicioNoPasada, largoMinimo, marcarErrorServidor, mostrarError, obligatorio, revalidarAlCambiar, soloDigitos,
-  telefonoValidator, telefonoValido,
+  ahoraEnZona, bytesMaximos, claveActualValida, claveNuevaDistintaDeActual, contrasenaDistintaActual, correoValido,
+  dentroDeCapacidad, dominioInstitucional, enteroMinimo, fechaNoPasada, horaFinPosterior, horaInicioNoPasada,
+  largoMinimo, marcarErrorServidor, mostrarError, obligatorio, revalidarAlCambiar, soloDigitos, telefonoValidator,
+  telefonoValido,
 } from './validators';
 
 const control = (valor: unknown) => new FormControl(valor);
@@ -183,5 +186,151 @@ describe('revalidarAlCambiar', () => {
     revalidarAlCambiar(g.controls.origen, g.controls.destino, destroyRef());
     g.controls.origen.setValue('x');
     expect(g.controls.destino.touched).toBe(false);
+  });
+});
+
+describe('contrasenaDistintaActual', () => {
+  it('rechaza cuando nueva y actual tienen texto y coinciden, y acepta cuando difieren o alguna esta vacia', () => {
+    const g = new FormGroup({
+      claveActual: new FormControl(''),
+      claveNueva: new FormControl('', contrasenaDistintaActual('claveActual')),
+    });
+
+    expect(g.controls.claveNueva.errors).toBeNull();
+    g.controls.claveNueva.setValue('Secreto12');
+    expect(g.controls.claveNueva.errors).toBeNull();
+
+    g.controls.claveActual.setValue('Secreto12');
+    g.controls.claveNueva.updateValueAndValidity();
+    expect(g.controls.claveNueva.errors).toEqual({ claveIgualActual: true });
+
+    g.controls.claveNueva.setValue('OtroSecreto12');
+    expect(g.controls.claveNueva.errors).toBeNull();
+  });
+});
+
+describe('claveActualValida', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('no llama al servicio cuando el valor esta vacio', () => {
+    const verificar = vi.fn().mockReturnValue(of({ valida: true }));
+    const c = new FormControl('', { asyncValidators: [claveActualValida(verificar)] });
+    expect(c.errors).toBeNull();
+    c.setValue('   ');
+    expect(c.errors).toBeNull();
+    expect(verificar).not.toHaveBeenCalled();
+  });
+
+  it('espera 350 ms, marca error y touched cuando es invalida, y limpia cuando es valida', async () => {
+    vi.useFakeTimers();
+    const verificar = vi.fn((clave: string) => of({ valida: clave === 'Correcta1' }));
+    const c = new FormControl('', { asyncValidators: [claveActualValida(verificar)] });
+
+    c.setValue('Incorrecta1');
+    expect(c.pending).toBe(true);
+    await vi.advanceTimersByTimeAsync(349);
+    expect(verificar).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(verificar).toHaveBeenCalledTimes(1);
+    expect(verificar).toHaveBeenCalledWith('Incorrecta1');
+    expect(c.errors).toEqual({ claveActualIncorrecta: true });
+    expect(c.touched).toBe(true);
+
+    c.setValue('Correcta1');
+    await vi.advanceTimersByTimeAsync(350);
+    expect(verificar).toHaveBeenCalledTimes(2);
+    expect(c.errors).toBeNull();
+  });
+
+  it('usa cache del ultimo valor verificado para evitar peticiones duplicadas', async () => {
+    vi.useFakeTimers();
+    const verificar = vi.fn().mockReturnValue(of({ valida: false }));
+    const c = new FormControl('', { asyncValidators: [claveActualValida(verificar)] });
+
+    c.setValue('ClaveMala1');
+    await vi.advanceTimersByTimeAsync(350);
+    expect(verificar).toHaveBeenCalledTimes(1);
+    expect(c.errors).toEqual({ claveActualIncorrecta: true });
+
+    c.updateValueAndValidity({ emitEvent: false });
+    expect(verificar).toHaveBeenCalledTimes(1);
+    expect(c.errors).toEqual({ claveActualIncorrecta: true });
+  });
+
+  it('devuelve null ante error HTTP para no bloquear por fallo de red', async () => {
+    vi.useFakeTimers();
+    const verificar = vi.fn().mockReturnValue(throwError(() => new Error('fallo de red')));
+    const c = new FormControl('', { asyncValidators: [claveActualValida(verificar)] });
+
+    c.setValue('Clave1234');
+    await vi.advanceTimersByTimeAsync(350);
+    expect(c.errors).toBeNull();
+    expect(c.pending).toBe(false);
+  });
+});
+
+describe('claveNuevaDistintaDeActual', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('no llama al servicio cuando el valor esta vacio', () => {
+    const verificar = vi.fn().mockReturnValue(of({ valida: true }));
+    const c = new FormControl('', { asyncValidators: [claveNuevaDistintaDeActual(verificar)] });
+    expect(c.errors).toBeNull();
+    c.setValue('   ');
+    expect(c.errors).toBeNull();
+    expect(verificar).not.toHaveBeenCalled();
+  });
+
+  it('espera 350 ms, marca claveIgualActual y touched cuando coincide con la actual, y limpia cuando difiere', async () => {
+    vi.useFakeTimers();
+    const verificar = vi.fn((clave: string) => of({ valida: clave === 'ClaveVigente1' }));
+    const c = new FormControl('', { asyncValidators: [claveNuevaDistintaDeActual(verificar)] });
+
+    c.setValue('ClaveVigente1');
+    expect(c.pending).toBe(true);
+    await vi.advanceTimersByTimeAsync(349);
+    expect(verificar).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(verificar).toHaveBeenCalledTimes(1);
+    expect(verificar).toHaveBeenCalledWith('ClaveVigente1');
+    expect(c.errors).toEqual({ claveIgualActual: true });
+    expect(c.touched).toBe(true);
+
+    c.setValue('ClaveDiferente1');
+    await vi.advanceTimersByTimeAsync(350);
+    expect(verificar).toHaveBeenCalledTimes(2);
+    expect(c.errors).toBeNull();
+  });
+
+  it('usa cache del ultimo valor verificado para evitar peticiones duplicadas', async () => {
+    vi.useFakeTimers();
+    const verificar = vi.fn().mockReturnValue(of({ valida: true }));
+    const c = new FormControl('', { asyncValidators: [claveNuevaDistintaDeActual(verificar)] });
+
+    c.setValue('ClaveVigente1');
+    await vi.advanceTimersByTimeAsync(350);
+    expect(verificar).toHaveBeenCalledTimes(1);
+    expect(c.errors).toEqual({ claveIgualActual: true });
+
+    c.updateValueAndValidity({ emitEvent: false });
+    expect(verificar).toHaveBeenCalledTimes(1);
+    expect(c.errors).toEqual({ claveIgualActual: true });
+  });
+
+  it('devuelve null ante error HTTP para no bloquear por fallo de red', async () => {
+    vi.useFakeTimers();
+    const verificar = vi.fn().mockReturnValue(throwError(() => new Error('fallo de red')));
+    const c = new FormControl('', { asyncValidators: [claveNuevaDistintaDeActual(verificar)] });
+
+    c.setValue('Clave1234');
+    await vi.advanceTimersByTimeAsync(350);
+    expect(c.errors).toBeNull();
+    expect(c.pending).toBe(false);
   });
 });
